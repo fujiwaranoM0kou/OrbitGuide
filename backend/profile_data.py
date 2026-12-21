@@ -1,0 +1,548 @@
+"""Read-only public-definition joins for Destiny2.GetProfile and GetActivityHistory.
+
+The caller owns authentication and HTTP errors. No player response is written to disk.
+Reference: https://bungie-net.github.io/multi/operation_get_Destiny2-GetProfile.html
+and https://bungie-net.github.io/multi/operation_get_Destiny2-GetActivityHistory.html
+"""
+
+from __future__ import annotations
+
+from functools import lru_cache
+import gzip
+import json
+import math
+from pathlib import Path
+import re
+import sys
+
+# Profile inventory and currencies, characters/inventories/progression/activities/equipment,
+# instance-specific data and active perks/stats/sockets, collectible and record flags.
+COMPONENTS = "102,103,200,201,202,204,205,206,300,302,304,305,800,900"
+ACTIVITY_COMPONENTS = "200,204"
+ROLES = ("泰坦", "猎人", "术士", "通用")
+RACES = ("人类", "觉醒者", "Exo")
+AMMO = ("", "主要弹药", "特殊弹药", "重型弹药")
+BUNGIE = "https://www.bungie.net"
+VAULT = 138197802
+POSTMASTER = 215593132
+MODE_GUIDE = {
+    63: "gambit",
+    75: "gambit",
+    84: "osiris-trials",
+}
+
+
+@lru_cache(maxsize=1)
+def definitions():
+    """Only the static, shared manifest subset is cached."""
+    root = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parents[1]))
+    for directory in (root / "public", root / "dist", root):
+        path = directory / "guardian-defs.json.gz"
+        if path.is_file():
+            with gzip.open(path, "rt", encoding="utf-8") as db:
+                return json.load(db)
+    raise FileNotFoundError("无法找到守护者静态定义，请修复安装或重新构建前端资源。")
+
+
+def _number(x):
+    return type(x) in (int, float) and math.isfinite(x)
+
+
+def _int(x, default=0):
+    if type(x) is int:
+        return x
+    if isinstance(x, str) and re.fullmatch(r"[0-9]{1,20}", x):
+        return int(x)
+    return default
+
+
+def _id(value):
+    """Only pass decimal membership and character IDs into the official URL."""
+    if _int(value) <= 0 or _int(value) > 2**63 - 1:
+        raise ValueError("平台、档案或角色编号无效。")
+    return str(value)
+
+
+def _data(container, name):
+    component = container.get(name)
+    if not isinstance(component, dict):
+        return {}
+    value = component.get("data")
+    return value if isinstance(value, dict) else {}
+
+
+def _instance_id(raw):
+    value = str(raw.get("itemInstanceId") or "")
+    return "" if value == "0" else value
+
+
+def _image(path):
+    if isinstance(path, str) and path.startswith("/common/"):
+        return BUNGIE + path
+    return ""
+
+
+def _unique(values):
+    return list(dict.fromkeys(v for v in values if v))
+
+
+def _enum(options, index, unknown):
+    n = _int(index, -1)
+    return options[n] if 0 <= n < len(options) else unknown
+
+
+def describe_item(item_hash: int) -> dict:
+    item_hash = _int(item_hash)
+    db = definitions()
+    row = db["items"].get(str(item_hash))
+    if row is None:
+        return {
+            "hash": item_hash,
+            "name": f"未收录物品 #{item_hash}",
+            "category": "其他",
+            "tags": [],
+            "slot": "",
+            "tier": "",
+            "type": "",
+            "role": "",
+        }
+    title, art, typ, kind, role_code, tier, bucket, aid, element, ammo = row
+    role = _enum(ROLES, role_code, "通用")
+    category = {2: "装备", 3: "武器"}.get(typ, "其他")
+    slot = db["buckets"].get(str(bucket), "")
+    if typ == 3:
+        tags = [tier, kind, element, slot, _enum(AMMO, ammo, "")]
+    elif typ == 2:
+        tags = [tier, role, kind, slot]
+    else:
+        tags = [tier, kind, slot]
+    result = {
+        "hash": item_hash,
+        "name": title,
+        "category": category,
+        "tags": _unique(tags),
+        "slot": slot,
+        "tier": tier,
+        "role": role,
+        "type": kind,
+    }
+    if _image(art):
+        result["icon"] = _image(art)
+    if aid:
+        result["atlasId"] = aid
+    return result
+
+
+def _activity(
+    activity_hash, mode=0, mode_hash=0, playlist_hash=0, mode_types=None
+) -> dict:
+    db = definitions()
+    key = _int(activity_hash)
+    playlist = _int(playlist_hash)
+    if not key:
+        return {"hash": 0, "name": "暂无活动信息"}
+    target = db["activities"].get(str(key))
+    other = db["activities"].get(str(playlist))
+    title, activity_type, default_mode, guide = target or (
+        f"未收录活动 #{key}",
+        "",
+        0,
+        "",
+    )
+    by_hash = db["modes"].get(str(mode_hash))
+    code = _int(mode) or (by_hash[1] if by_hash else 0) or default_mode
+    if not code:
+        code = next((_int(m) for m in mode_types or () if _int(m) in MODE_GUIDE), 0)
+    # A playlist may have a useful mode when the map has none. Never guess a
+    # specific raid/dungeon from a mode alone, nor substitute a previous activity.
+    if not code and other:
+        code = other[2]
+    label = db["modeTypes"].get(str(code)) or activity_type
+    if code in (4, 82) and activity_type in ("突袭", "地牢"):
+        label = activity_type
+    if not guide and code in MODE_GUIDE and activity_type not in ("地牢", "突袭"):
+        guide = MODE_GUIDE[code]
+    if not guide and activity_type in ("打击", "先锋行动") and code in (0, 3, 18):
+        guide = "vanguard"
+    result = {"name": title, "hash": key}
+    if label:
+        result["mode"] = label
+    if guide:
+        result["guideId"] = guide
+    return result
+
+
+def _characters(raw):
+    result = []
+    for cid, char in _data(raw, "characters").items():
+        if not isinstance(char, dict):
+            continue
+        row = {
+            "id": str(cid),
+            "role": _enum(ROLES[:3], char.get("classType"), "未知职业"),
+            "race": _enum(RACES, char.get("raceType"), "未知种族"),
+            "light": _int(char.get("light")),
+            "lastPlayed": char.get("dateLastPlayed") or "",
+        }
+        emblem = _image(char.get("emblemPath"))
+        if emblem:
+            row["emblem"] = emblem
+        result.append(row)
+    return sorted(result, key=lambda row: row["lastPlayed"], reverse=True)
+
+
+def _choose(raw, characters, requested):
+    roster = [x["id"] for x in characters]
+    activities = _data(raw, "characterActivities")
+    if not roster:
+        roster = list(activities)
+    if str(requested) in roster:
+        return str(requested)
+    playing = [
+        cid
+        for cid in roster
+        if _int((activities.get(cid) or {}).get("currentActivityHash"))
+    ]
+    if playing:
+        return max(
+            playing, key=lambda cid: activities[cid].get("dateActivityStarted") or ""
+        )
+    return roster[0] if roster else ""
+
+
+def _current(raw, cid):
+    data = _data(raw, "characterActivities").get(cid) or {}
+    return _activity(
+        data.get("currentActivityHash"),
+        data.get("currentActivityModeType"),
+        data.get("currentActivityModeHash"),
+        data.get("currentPlaylistActivityHash"),
+        data.get("currentActivityModeTypes"),
+    )
+
+
+def fetch_activity(
+    get, membership_type: int, membership_id: str, character_id: str = ""
+) -> dict:
+    path = f"/Destiny2/{_id(membership_type)}/Profile/{_id(membership_id)}/"
+    raw = get(path, {"components": ACTIVITY_COMPONENTS})
+    return _current(raw, _choose(raw, _characters(raw), character_id))
+
+
+def _perks(components, iid):
+    db = definitions()
+    names = []
+    for socket in (_data(components, "sockets").get(iid) or {}).get("sockets") or []:
+        if (
+            not isinstance(socket, dict)
+            or not socket.get("isEnabled", True)
+            or not socket.get("isVisible", True)
+        ):
+            continue
+        row = db["items"].get(str(socket.get("plugHash")))
+        if (
+            not row
+            or not row[3]
+            or any(s in row[0] for s in ("插槽", "已锁定", "默认皮肤", "默认着色器"))
+        ):
+            continue
+        typ = row[3]
+        if (
+            typ
+            in (
+                "固有",
+                "特性",
+                "强化特征",
+                "原始特性",
+                "强化原始特性",
+                "护甲特性",
+                "枪管",
+                "枪托",
+                "发射器枪管",
+                "握把",
+                "弹匣",
+                "电池",
+                "瞄准镜",
+                "瞄具",
+                "弓弦",
+                "箭矢",
+                "刀片",
+                "刀剑格",
+            )
+            or "模组" in typ
+        ):
+            names.append(row[0])
+    for perk in (_data(components, "perks").get(iid) or {}).get("perks") or []:
+        if (
+            isinstance(perk, dict)
+            and perk.get("isActive", True)
+            and perk.get("visible", True)
+        ):
+            names.append(db["perks"].get(str(perk.get("perkHash"))))
+    return _unique(names)
+
+
+def _item(raw, components, cid, location):
+    row = describe_item(raw.get("itemHash"))
+    iid = _instance_id(raw)
+    state = _int(raw.get("state"))
+    raw_location = _int(raw.get("location"))
+    bucket = _int(raw.get("bucketHash"))
+    if raw_location == 4 or bucket == POSTMASTER:
+        location = "邮政"
+    elif raw_location == 2 or bucket == VAULT:
+        location = "仓库"
+    row.update(
+        instanceId=iid,
+        location=location,
+        characterId=cid,
+        equipped=location == "已装备",
+        locked=bool(state & 1),
+        tracked=bool(state & 2),
+        lockable=raw.get("lockable") is True,
+        quest=(
+            definitions()["items"].get(str(raw.get("itemHash"))) or [None, None, None]
+        )[2]
+        in (12, 15, 26),
+        quantity=_int(raw.get("quantity"), 1),
+        stats={},
+        perks=[],
+    )
+    for flag, label in ((4, "大师杰作"), (8, "已塑形"), (32, "已强化")):
+        if state & flag:
+            row["tags"].append(label)
+    db = definitions()
+    override = db["items"].get(str(raw.get("overrideStyleItemHash")))
+    if override and _image(override[1]):
+        row["icon"] = _image(override[1])
+    if not iid:
+        return row
+    instance = _data(components, "instances").get(iid) or {}
+    power = (instance.get("primaryStat") or {}).get("value")
+    if _number(power) and row["category"] in ("武器", "装备"):
+        row["light"] = power
+    damage = db["damage"].get(str(instance.get("damageTypeHash")))
+    if damage and row["category"] == "武器":
+        effects = db["damage"].values()
+        row["tags"] = _unique(
+            [damage if t in effects else t for t in row["tags"]] + [damage]
+        )
+    stats = (_data(components, "stats").get(iid) or {}).get("stats") or {}
+    for stat_key, stat in stats.items():
+        if not isinstance(stat, dict):
+            continue
+        value = stat.get("value")
+        if not _number(value):
+            continue
+        stat_hash = str(stat.get("statHash") or stat_key)
+        key = db["stats"].get(stat_hash)
+        if key:
+            row["stats"][key] = value
+    row["perks"] = _perks(components, iid)
+    return row
+
+
+def _inventory(raw):
+    components = raw.get("itemComponents") or {}
+    seen = set()
+    rows = []
+
+    def append_all(source, cid, location):
+        for obj in (source or {}).get("items") or []:
+            if not isinstance(obj, dict) or not obj.get("itemHash"):
+                continue
+            iid = _instance_id(obj)
+            if iid and iid in seen:
+                continue
+            if iid:
+                seen.add(iid)
+            rows.append(_item(obj, components, str(cid), location))
+
+    for field, location in (
+        ("characterEquipment", "已装备"),
+        ("characterInventories", "背包"),
+    ):
+        for cid, source in _data(raw, field).items():
+            append_all(source, cid, location)
+    append_all(_data(raw, "profileInventory"), "", "账号物品")
+    return rows
+
+
+def _inventory_warning(raw, characters, items):
+    # A privacy-limited or missing component is not evidence of an empty vault.
+    # An explicit empty item list is meaningful and must not trigger the warning.
+    missing = []
+    if not isinstance(_data(raw, "profileInventory").get("items"), list):
+        missing.append("仓库")
+    for component, label in (
+        ("characterInventories", "角色背包与邮政"),
+        ("characterEquipment", "当前装备"),
+    ):
+        data = _data(raw, component)
+        if any(
+            not isinstance((data.get(c["id"]) or {}).get("items"), list)
+            for c in characters
+        ):
+            missing.append(label)
+    components = raw.get("itemComponents") or {}
+    instances = _data(components, "instances")
+    stats = _data(components, "stats")
+    sockets = _data(components, "sockets")
+    perks = _data(components, "perks")
+    for item in items:
+        iid = item["instanceId"]
+        if not iid or item["category"] == "其他":
+            continue
+        if (
+            iid not in instances
+            or iid not in stats
+            or (iid not in sockets and iid not in perks)
+        ):
+            missing.append("部分装备属性或词条")
+            break
+    if missing:
+        return (
+            "、".join(missing)
+            + "数据不完整。仅展示已返回的内容，请检查物品读取权限或稍后刷新。"
+        )
+    return ""
+
+
+def _currencies(raw):
+    currencies = []
+    for item in _data(raw, "profileCurrencies").get("items") or []:
+        if (
+            not isinstance(item, dict)
+            or not item.get("itemHash")
+            or not _number(item.get("quantity"))
+        ):
+            continue
+        display = describe_item(item["itemHash"])
+        row = {k: display[k] for k in ("name", "hash", "icon") if k in display}
+        row["quantity"] = _int(item.get("quantity"))
+        currencies.append(row)
+    return currencies
+
+
+def _summary(raw, cid, result):
+    # Only count visible records with an explicit state. Merge profiles and the selected
+    # character by definition hash. A null data envelope means no access, not zero progress.
+    for component, field, key, count, invisible, missing in (
+        ("Collectibles", "collectibles", "collections", "obtained", 4, 1),
+        ("Records", "records", "records", "completed", 16, 4),
+    ):
+        profile = _data(raw, "profile" + component)
+        character = _data(raw, "character" + component).get(cid) or {}
+        if not any(isinstance(x.get(field), dict) for x in (profile, character)):
+            continue
+        entries = {**(profile.get(field) or {}), **(character.get(field) or {})}
+        flags = [
+            r["state"]
+            for r in entries.values()
+            if isinstance(r, dict)
+            and isinstance(r.get("state"), int)
+            and not r["state"] & invisible
+        ]
+        result[key] = {
+            count: sum(1 for state in flags if not state & missing),
+            "total": len(flags),
+        }
+        score = profile.get("activeScore", profile.get("score"))
+        if field == "records" and _number(score):
+            result[key]["score"] = score
+
+
+def _milestones(raw, cid):
+    entries = (_data(raw, "characterProgressions").get(cid) or {}).get(
+        "milestones"
+    ) or {}
+    table = definitions()["milestones"]
+    rows = []
+    for key, data in entries.items():
+        if not isinstance(data, dict):
+            continue
+        h = _int(data.get("milestoneHash") or key)
+        if not h:
+            continue
+        row = {"hash": h, "name": table.get(str(h)) or f"里程碑 #{h}"}
+        if data.get("endDate"):
+            row["endsAt"] = data["endDate"]
+        rows.append(row)
+    return sorted(rows, key=lambda r: r.get("endsAt", "Z"))
+
+
+def fetch_profile(
+    get, membership_type: int, membership_id: str, character_id: str = ""
+) -> dict:
+    path = f"/Destiny2/{_id(membership_type)}/Profile/{_id(membership_id)}/"
+    raw = get(path, {"components": COMPONENTS})
+    characters = _characters(raw)
+    cid = _choose(raw, characters, character_id)
+    result = {
+        "characters": characters,
+        "characterId": cid,
+        "activity": _current(raw, cid),
+        "items": _inventory(raw),
+        "currencies": _currencies(raw),
+        "milestones": _milestones(raw, cid),
+    }
+    equipped = {
+        i["instanceId"]: i["name"] for i in result["items"] if i.get("instanceId")
+    }
+    slots = (_data(raw, "characterLoadouts").get(cid) or {}).get("loadouts") or []
+    result["loadouts"] = []
+    for index, slot in enumerate(slots):
+        ids = [
+            str(i.get("itemInstanceId") or "")
+            for i in ((slot or {}).get("items") or [])
+        ]
+        valid = [i for i in ids if i.isdigit() and int(i) > 0]
+        if valid:
+            result["loadouts"].append(
+                {
+                    "index": index,
+                    "items": [equipped.get(i, "未识别的物品 " + i) for i in valid],
+                }
+            )
+    if raw.get("responseMintedTimestamp"):
+        result["updatedAt"] = raw["responseMintedTimestamp"]
+    warning = _inventory_warning(raw, characters, result["items"])
+    if warning:
+        result["inventoryWarning"] = warning
+    _summary(raw, cid, result)
+    return result
+
+
+def fetch_history(
+    get, membership_type: int, membership_id: str, character_id: str
+) -> list:
+    path = (
+        f"/Destiny2/{_id(membership_type)}/Account/{_id(membership_id)}"
+        f"/Character/{_id(character_id)}/Stats/Activities/"
+    )
+    raw = get(path, {"count": 25, "page": 0, "mode": 0})
+    history = []
+    for entry in raw.get("activities") or []:
+        details = entry.get("activityDetails") or {}
+        ref = details.get("referenceId") or details.get("directorActivityHash")
+        row = _activity(
+            ref,
+            details.get("mode"),
+            playlist_hash=details.get("directorActivityHash"),
+            mode_types=details.get("modes"),
+        )
+        row["instanceId"] = str(details.get("instanceId") or "")
+        row["playedAt"] = entry.get("period") or ""
+        values = entry.get("values") or {}
+        for stat, key in (
+            ("kills", "kills"),
+            ("deaths", "deaths"),
+            ("assists", "assists"),
+            ("activityDurationSeconds", "duration"),
+            ("completed", "completed"),
+        ):
+            value = ((values.get(stat) or {}).get("basic") or {}).get("value")
+            if _number(value):
+                row[key] = bool(value) if stat == "completed" else value
+        history.append(row)
+    return history

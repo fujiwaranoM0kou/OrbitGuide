@@ -1,0 +1,643 @@
+[
+  {
+    "id": "vg-242746",
+    "kind": "guide",
+    "title": "【凯旋赛季】值得刷取的枪械推荐（地牢篇）",
+    "category": "武器",
+    "tags": [
+      "凯旋赛季",
+      "地牢"
+    ],
+    "sourceName": "电玩帮",
+    "published": "2026-10-26",
+    "language": "中文",
+    "url": "https://www.vgover.com/news/242746"
+  },
+  {
+    "id": "vg-238992",
+    "kind": "guide",
+    "title": "【凯旋赛季】值得刷取的锻造武器推荐（金枪本篇）",
+    "category": "武器",
+    "tags": [
+      "凯旋赛季",
+      "锻造",
+      "异域任务"
+    ],
+    "sourceName": "电玩帮",
+    "published": "2026-10-04",
+    "language": "中文",
+    "url": "https://www.vgover.com/news/238992"
+  },
+  {
+    "id": "vg-237738",
+    "kind": "guide",
+    "title": "【凯旋赛季】值得刷取的枪械推荐（全目的地）",
+    "category": "武器",
+    "tags": [
+      "凯旋赛季",
+      "目的地"
+    ],
+    "sourceName": "电玩帮",
+    "published": "2026-09-27",
+    "language": "中文",
+    "url": "https://www.vgover.com/news/237738"
+  },
+  {
+    "id": "vg-234584",
+    "kind": "guide",
+    "title": "【凯旋赛季】值得刷取的枪械推荐（竞技场/铁旗/铁旗聚焦/猛攻）",
+    "category": "武器",
+    "tags": [
+      "凯旋赛季",
+      "竞技场",
+      "铁旗",
+      "猛攻"
+    ],
+    "sourceName": "电玩帮",
+    "published": "2026-09-08",
+    "language": "中文",
+    "url": "https://www.vgover.com/news/234584"
+  },
+  {
+    "id": "vg-232504",
+    "kind": "guide",
+    "title": "【凯旋赛季】值得换取的枪械推荐（高塔纪念碑）",
+    "category": "武器",
+    "tags": [
+      "凯旋赛季",
+      "高塔"
+    ],
+    "sourceName": "电玩帮",
+    "published": "2026-08-27",
+    "language": "中文",
+    "url": "https://www.vgover.com/news/232504"
+  },
+  {
+    "id": "vg-230303",
+    "kind": "guide",
+    "title": "【凯旋赛季】值得刷取的枪械推荐（巅峰/单人/火力战队行动）",
+    "category": "武器",
+    "tags": [
+      "凯旋赛季",
+      "火力战队"
+    ],
+    "sourceName": "电玩帮",
+    "published": "2026-08-14",
+    "language": "中文",
+    "url": "https://www.vgover.com/news/230303"
+  },
+  {
+    "id": "vg-228998",
+    "kind": "guide",
+    "title": "【凯旋赛季】值得刷取的枪械推荐（智谋/世界掉落/赛雀联赛）",
+    "category": "武器",
+    "tags": [
+      "凯旋赛季",
+      "智谋",
+      "赛雀联赛"
+    ],
+    "sourceName": "电玩帮",
+    "published": "2026-08-07",
+    "language": "中文",
+    "url": "https://www.vgover.com/news/228998"
+  },
+  {
+    "id": "vg-226983",
+    "kind": "guide",
+    "title": "【凯旋赛季】全急切刀获取攻略及推荐",
+    "category": "武器",
+    "tags": [
+      "凯旋赛季",
+      "刀剑"
+    ],
+    "sourceName": "电玩帮",
+    "published": "2026-07-26",
+    "language": "中文",
+    "url": "https://www.vgover.com/news/226983"
+  },
+  {
+    "id": "vg-225576",
+    "kind": "guide",
+    "title": "【凯旋赛季】全金枪催化获取途径及效果一览（重弹药武器）",
+    "category": "武器",
+    "tags": [
+      "凯旋赛季",
+      "催化",
+      "重弹药"
+    ],
+    "sourceName": "电玩帮",
+    "published": "2026-07-17",
+    "language": "中文",
+    "url": "https://www.vgover.com/news/225576"
+  },
+  {
+    "id": "vg-225411",
+    "kind": "guide",
+    "title": "【凯旋赛季】全金枪催化获取途径及效果一览（特殊弹药武器）",
+    "category": "武器",
+    "tags": [
+      "凯旋赛季",
+      "催化",
+      "特殊弹药"
+    ],
+    "sourceName": "电玩帮",
+    "published": "2026-07-16",
+    "language": "中文",
+    "url": "https://www.vgover.com/news/225411"
+  },
+  {
+    "id": "vg-225234",
+    "kind": "guide",
+    "title": "【凯旋赛季】全金枪催化获取途径及效果一览（主弹药武器）",
+    "category": "武器",
+    "tags": [
+      "凯旋赛季",
+      "催化",
+      "主弹药"
+    ],
+    "sourceName": "电玩帮",
+    "published": "2026-07-15",
+    "language": "中文",
+    "url": "https://www.vgover.com/news/225234"
+  },
+  {
+    "id": "vg-221584",
+    "kind": "guide",
+    "title": "命运2-凯旋丰碑-全种类武器推荐",
+    "category": "武器",
+    "tags": [
+      "凯旋丰碑"
+    ],
+    "sourceName": "电玩帮",
+    "published": "2026-06-21",
+    "language": "中文",
+    "url": "https://www.vgover.com/news/221584"
+  },
+  {
+    "id": "vg-175045",
+    "kind": "build",
+    "title": "【溯回赛季/铁旗余灰更新】虚荣自负棱镜术士配装向文字内容详解",
+    "category": "术士",
+    "tags": [
+      "棱镜",
+      "溯回赛季",
+      "虚荣自负"
+    ],
+    "sourceName": "电玩帮",
+    "published": "2025-08-19",
+    "language": "中文",
+    "url": "https://www.vgover.com/news/175045"
+  },
+  {
+    "id": "vg-166279",
+    "kind": "build",
+    "title": "冰术士年8配装大推荐，旧BD焕新光，新BD极其可能大爆！",
+    "category": "术士",
+    "tags": [
+      "冰影"
+    ],
+    "sourceName": "电玩帮",
+    "published": "2025-06-20",
+    "language": "中文",
+    "url": "https://www.vgover.com/news/166279"
+  },
+  {
+    "id": "vg-158056",
+    "kind": "build",
+    "title": "术士T0配装解析：光明飞蛾术士为什么强？该怎么玩光明飞蛾术士？",
+    "category": "术士",
+    "tags": [
+      "光明飞蛾"
+    ],
+    "sourceName": "电玩帮",
+    "published": "2025-04-27",
+    "language": "中文",
+    "url": "https://www.vgover.com/news/158056",
+    "sourceTier": "T0"
+  },
+  {
+    "id": "vg-154659",
+    "kind": "build",
+    "title": "【命运2】S26赛季好耶棱镜泰坦配装思路分享",
+    "category": "泰坦",
+    "tags": [
+      "棱镜",
+      "S26"
+    ],
+    "sourceName": "电玩帮",
+    "published": "2025-04-04",
+    "language": "中文",
+    "url": "https://www.vgover.com/news/154659"
+  },
+  {
+    "id": "vg-154401",
+    "kind": "guide",
+    "title": "命运2萌新如何判断武器该留不该留，好不好用",
+    "category": "新手",
+    "tags": [
+      "武器"
+    ],
+    "sourceName": "电玩帮",
+    "published": "2025-04-02",
+    "language": "中文",
+    "url": "https://www.vgover.com/news/154401"
+  },
+  {
+    "id": "vg-152709",
+    "kind": "guide",
+    "title": "宗师日落指南-命运2终局pve内容，基础与进阶",
+    "category": "先锋",
+    "tags": [
+      "宗师",
+      "日落",
+      "PvE"
+    ],
+    "sourceName": "电玩帮",
+    "published": "2025-03-21",
+    "language": "中文",
+    "url": "https://www.vgover.com/news/152709"
+  },
+  {
+    "id": "vg-146098",
+    "kind": "guide",
+    "title": "命运2玻璃宝库的完全攻略指南",
+    "category": "突袭",
+    "tags": [
+      "玻璃宝库",
+      "Raid"
+    ],
+    "sourceName": "电玩帮",
+    "published": "2025-02-07",
+    "language": "中文",
+    "url": "https://www.vgover.com/news/146098",
+    "topic": "vault-of-glass",
+    "aliases": [
+      "VOG",
+      "Vault of Glass"
+    ]
+  },
+  {
+    "id": "vg-145181",
+    "kind": "build",
+    "title": "【配装推荐】虽迟但到！让猎人做pvp里掌管虚空的神",
+    "category": "猎人",
+    "tags": [
+      "虚空",
+      "PvP"
+    ],
+    "sourceName": "电玩帮",
+    "published": "2025-01-30",
+    "language": "中文",
+    "url": "https://www.vgover.com/news/145181",
+    "aliases": [
+      "虚空猎人",
+      "虚空猎"
+    ]
+  },
+  {
+    "id": "vg-140638",
+    "kind": "build",
+    "title": "【命运2】棱镜泰坦稳过宗师新倒置尖塔攻略",
+    "category": "泰坦",
+    "tags": [
+      "棱镜",
+      "宗师",
+      "日落"
+    ],
+    "sourceName": "电玩帮",
+    "published": "2024-12-29",
+    "language": "中文",
+    "url": "https://www.vgover.com/news/140638"
+  },
+  {
+    "id": "vg-140871",
+    "kind": "build",
+    "title": "术士0手法宗师配装，简单无脑功能性强，不容易死",
+    "category": "术士",
+    "tags": [
+      "宗师"
+    ],
+    "sourceName": "电玩帮",
+    "published": "2025-01-01",
+    "language": "中文",
+    "url": "https://www.vgover.com/news/140871"
+  },
+  {
+    "id": "vg-135980",
+    "kind": "build",
+    "title": "巜命运2》怨魂赛季缚丝泰坦重铸荣光，勇士终结者",
+    "category": "泰坦",
+    "tags": [
+      "缚丝",
+      "怨魂赛季"
+    ],
+    "sourceName": "电玩帮",
+    "published": "2024-12-05",
+    "language": "中文",
+    "url": "https://www.vgover.com/news/135980"
+  },
+  {
+    "id": "vg-134386",
+    "kind": "build",
+    "title": "战壕完美悖论高！第十骑士硬！没有B计划的虚空泰坦又高又硬！！",
+    "category": "泰坦",
+    "tags": [
+      "虚空",
+      "没有B计划"
+    ],
+    "sourceName": "电玩帮",
+    "published": "2024-11-28",
+    "language": "中文",
+    "url": "https://www.vgover.com/news/134386"
+  },
+  {
+    "id": "vg-134203",
+    "kind": "guide",
+    "title": "命运2的黑话、简称",
+    "category": "新手",
+    "tags": [
+      "黑话"
+    ],
+    "sourceName": "电玩帮",
+    "published": "2024-11-28",
+    "language": "中文",
+    "url": "https://www.vgover.com/news/134203"
+  },
+  {
+    "id": "vg-133923",
+    "kind": "build",
+    "title": "棱镜权杖术配装分享，弱势变身大的另一种使用思路",
+    "category": "术士",
+    "tags": [
+      "棱镜"
+    ],
+    "sourceName": "电玩帮",
+    "published": "2024-11-26",
+    "language": "中文",
+    "url": "https://www.vgover.com/news/133923"
+  },
+  {
+    "id": "vg-108665",
+    "kind": "build",
+    "title": "【配装推荐】棱镜猎·10秒超凡·7种伤害抗性|天赋信念·故我在",
+    "category": "猎人",
+    "tags": [
+      "棱镜",
+      "天赋信念"
+    ],
+    "sourceName": "电玩帮",
+    "published": "2024-06-25",
+    "language": "中文",
+    "url": "https://www.vgover.com/news/108665"
+  },
+  {
+    "id": "vg-106884",
+    "kind": "guide",
+    "title": "写给自己工会好友救赎边缘机制整合",
+    "category": "突袭",
+    "tags": [
+      "救赎的边缘",
+      "Raid"
+    ],
+    "sourceName": "电玩帮",
+    "published": "2024-06-10",
+    "language": "中文",
+    "url": "https://www.vgover.com/news/106884",
+    "topic": "salvations-edge"
+  },
+  {
+    "id": "vg-106700",
+    "kind": "build",
+    "title": "命运2   堪称无敌的棱镜泰坦配装！",
+    "category": "泰坦",
+    "tags": [
+      "棱镜"
+    ],
+    "sourceName": "电玩帮",
+    "published": "2024-06-08",
+    "language": "中文",
+    "url": "https://www.vgover.com/news/106700"
+  },
+  {
+    "id": "vg-104987",
+    "kind": "build",
+    "title": "【棱镜猎人】具备理论最优生存能力的棱镜猎人配装（最新补丁版）",
+    "category": "猎人",
+    "tags": [
+      "棱镜"
+    ],
+    "sourceName": "电玩帮",
+    "published": "2024-05-24",
+    "language": "中文",
+    "url": "https://www.vgover.com/news/104987"
+  },
+  {
+    "id": "vg-103901",
+    "kind": "guide",
+    "title": "命运2全Raid攻略合集",
+    "category": "突袭",
+    "tags": [
+      "Raid"
+    ],
+    "sourceName": "电玩帮",
+    "published": "2024-05-15",
+    "language": "中文",
+    "url": "https://www.vgover.com/news/103901"
+  },
+  {
+    "id": "vg-102638",
+    "kind": "guide",
+    "title": "命运2萌新向攻略智谋配装篇",
+    "category": "智谋",
+    "tags": [
+      "配装"
+    ],
+    "sourceName": "电玩帮",
+    "published": "2024-05-04",
+    "language": "中文",
+    "url": "https://www.vgover.com/news/102638"
+  },
+  {
+    "id": "vg-81535",
+    "kind": "guide",
+    "title": "命运2萌新向之试炼详细讲解合集篇",
+    "category": "熔炉竞技场",
+    "tags": [
+      "试炼",
+      "PvP"
+    ],
+    "sourceName": "电玩帮",
+    "published": "2024-01-14",
+    "language": "中文",
+    "url": "https://www.vgover.com/news/81535"
+  },
+  {
+    "id": "vg-78336",
+    "kind": "guide",
+    "title": "命运2萌新向攻略（新手导航页面合集篇）",
+    "category": "新手",
+    "tags": [
+      "入坑"
+    ],
+    "sourceName": "电玩帮",
+    "published": "2023-12-28",
+    "language": "中文",
+    "url": "https://www.vgover.com/news/78336",
+    "topic": "new-light"
+  },
+  {
+    "id": "vg-76497",
+    "kind": "guide",
+    "title": "命运2萌新入坑的一点建议 (异域武器装备(金)装获取篇)",
+    "category": "新手",
+    "tags": [
+      "异域",
+      "获取"
+    ],
+    "sourceName": "电玩帮",
+    "published": "2023-12-23",
+    "language": "中文",
+    "url": "https://www.vgover.com/news/76497"
+  },
+  {
+    "id": "vg-74244",
+    "kind": "build",
+    "title": "新地牢金枪解决了冰猎所有的问题｜深埋血脉复兴之握冰猎配装",
+    "category": "猎人",
+    "tags": [
+      "冰影",
+      "深埋血脉"
+    ],
+    "sourceName": "电玩帮",
+    "published": "2023-12-15",
+    "language": "中文",
+    "url": "https://www.vgover.com/news/74244"
+  },
+  {
+    "id": "vg-64029",
+    "kind": "build",
+    "title": "【命运2】S22奇巫赛季，缚丝泰坦PVE配装思路分享",
+    "category": "泰坦",
+    "tags": [
+      "缚丝",
+      "PvE"
+    ],
+    "sourceName": "电玩帮",
+    "published": "2023-10-26",
+    "language": "中文",
+    "url": "https://www.vgover.com/news/64029"
+  },
+  {
+    "id": "vg-36799",
+    "kind": "build",
+    "title": "《命运2》三职业全属性PVE配装｜持续更新｜深渊赛季",
+    "category": "全职业",
+    "tags": [
+      "配装",
+      "PvE",
+      "深渊赛季"
+    ],
+    "sourceName": "电玩帮",
+    "published": "2023-06-16",
+    "language": "中文",
+    "url": "https://www.vgover.com/news/36799"
+  },
+  {
+    "id": "vg-28377",
+    "kind": "build",
+    "title": "虫群出动！浮游孢子缚丝术士配装思路分享",
+    "category": "术士",
+    "tags": [
+      "缚丝"
+    ],
+    "sourceName": "电玩帮",
+    "published": "2023-04-30",
+    "language": "中文",
+    "url": "https://www.vgover.com/news/28377"
+  },
+  {
+    "id": "gs-1297301",
+    "kind": "guide",
+    "title": "《命运2》预言地牢机制与打法讲解 预言地牢怎么打",
+    "category": "地牢",
+    "tags": [
+      "预言"
+    ],
+    "sourceName": "游民星空",
+    "published": "2020-06-16",
+    "language": "中文",
+    "url": "https://www.gamersky.com/handbook/202006/1297301.shtml",
+    "author": "藤宫抹茶",
+    "topic": "prophecy"
+  },
+  {
+    "id": "gs-1228313",
+    "kind": "guide",
+    "title": "《命运2》暗影要塞DLC救赎花园流程攻略",
+    "category": "突袭",
+    "tags": [
+      "救赎花园",
+      "Raid"
+    ],
+    "sourceName": "游民星空",
+    "published": "2019-10-09",
+    "language": "中文",
+    "url": "https://www.gamersky.com/handbook/201910/1228313.shtml",
+    "author": "西雅图潜逃",
+    "topic": "garden-of-salvation"
+  },
+  {
+    "id": "gs-1228454",
+    "kind": "guide",
+    "title": "《命运2》暗影要塞DLC图文流程攻略",
+    "category": "剧情",
+    "tags": [
+      "暗影要塞"
+    ],
+    "sourceName": "游民星空",
+    "published": "2019-10-09",
+    "language": "中文",
+    "url": "https://www.gamersky.com/handbook/201910/1228454.shtml",
+    "author": "西雅图潜逃"
+  },
+  {
+    "id": "gs-1363754",
+    "kind": "guide",
+    "title": "《命运2》金枪亡者传说获取方法讲解 亡者传说怎么拿",
+    "category": "异域任务",
+    "tags": [
+      "亡者传说"
+    ],
+    "sourceName": "游民星空",
+    "published": "2021-02-19",
+    "language": "中文",
+    "url": "https://www.gamersky.com/handbook/202102/1363754.shtml",
+    "author": "Sayalarry"
+  },
+  {
+    "id": "vg-106810",
+    "kind": "guide",
+    "title": "新Raid《救赎的边缘》全关卡文字攻略 先行版【命运2终焉之形】",
+    "category": "突袭",
+    "tags": [
+      "救赎的边缘",
+      "Raid"
+    ],
+    "sourceName": "电玩帮",
+    "published": "2024-06-09",
+    "language": "中文",
+    "url": "https://www.vgover.com/news/106810",
+    "topic": "salvations-edge"
+  },
+  {
+    "id": "vg-37139",
+    "kind": "guide",
+    "title": "命运2地牢战斗简明指南",
+    "category": "地牢",
+    "tags": [],
+    "sourceName": "电玩帮",
+    "published": "2023-06-19",
+    "language": "中文",
+    "url": "https://www.vgover.com/news/37139"
+  }
+]

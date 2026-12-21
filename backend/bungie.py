@@ -1,0 +1,687 @@
+"""Bungie Public OAuth and official Platform services for the Windows desktop."""
+
+from __future__ import annotations
+import re
+import time
+import threading
+import webbrowser
+from datetime import UTC, datetime
+from pathlib import Path
+import requests
+
+if __package__:
+    from .oauth_native import (
+        NativeCallback,
+        Problem,
+        Reauthorize,
+        TOKEN_URL,
+        REDIRECT,
+        check_app,
+        protected_read,
+        protected_write,
+    )
+    from .operations import query, item_change
+    from .career import fetch_career
+    from .world import fetch_world
+    from .profile_data import fetch_profile, fetch_activity, fetch_history
+    from .official_vendors import fetch_official_shops
+else:
+    from oauth_native import (
+        NativeCallback,
+        Problem,
+        Reauthorize,
+        TOKEN_URL,
+        REDIRECT,
+        check_app,
+        protected_read,
+        protected_write,
+    )
+    from operations import query, item_change
+    from career import fetch_career
+    from world import fetch_world
+    from profile_data import fetch_profile, fetch_activity, fetch_history
+    from official_vendors import fetch_official_shops
+
+HOST = "https://www.bungie.net/Platform"
+MEMBERS = "/User/GetMembershipsForCurrentUser/"
+PLATFORMS = {
+    1: "Xbox",
+    2: "PlayStation",
+    3: "Steam",
+    5: "Stadia",
+    6: "Epic",
+    10: "Demon",
+    254: "Bungie.net",
+}
+
+
+def iso(stamp):
+    return datetime.fromtimestamp(stamp, UTC).isoformat(timespec="seconds")
+
+
+def public_message(exc):
+    if isinstance(exc, Problem):
+        return str(exc)
+    if isinstance(exc, requests.RequestException):
+        return "暂时无法连接 Bungie。请检查网络，稍后重试。"
+    if isinstance(exc, OSError):
+        return "无法访问本机授权配置，请检查当前 Windows 用户权限。"
+    return "暂时无法解析 Bungie 的回复，请稍后再试。"
+
+
+def exchange(app, code):
+    res = requests.post(
+        TOKEN_URL,
+        data={
+            "grant_type": "authorization_code",
+            "client_id": app["client"],
+            "code": code,
+            "redirect_uri": REDIRECT,
+        },
+        headers={"Accept": "application/json"},
+        allow_redirects=False,
+        timeout=(5, 12),
+    )
+    if res.status_code != 200:
+        raise Problem(
+            "授权码交换失败，请核对 Public 类型、Client ID 和回调地址，重新授权。"
+        )
+    result = res.json()
+    token = result.get("access_token")
+    seconds = int(result.get("expires_in", 0))
+    if (
+        not isinstance(token, str)
+        or not token
+        or seconds <= 0
+        or str(result.get("token_type", "Bearer")).lower() != "bearer"
+    ):
+        raise Problem("授权回复不完整，请重新登录。")
+    return {"token": token, "expires": time.time() + seconds}
+
+
+class Platform:
+    """Only fixed Bungie hosts and operations. Reject redirects."""
+
+    def __init__(self, app, session):
+        self.app = app
+        self.session = session
+        self.after = 0
+
+    def get(self, path, params=None):
+        return self._request(path, params)
+
+    def post(self, path, body):
+        return self._request(path, body=body)
+
+    def _request(self, path, params=None, body=None):
+        if (
+            not re.fullmatch(r"/[a-zA-Z0-9%~./_-]+", path)
+            or ".." in path
+            or "//" in path
+        ):
+            raise Problem("接口地址不正确。")
+        if self.session and time.time() >= self.session["expires"]:
+            raise Reauthorize("Bungie 授权已到期，请重新登录。")
+        if time.monotonic() < self.after:
+            raise Problem("Bungie 要求降低刷新频率，请稍后重试。")
+        headers = {"Accept": "application/json", "Accept-Language": "zh-CHS"}
+        if self.app:
+            headers["X-API-Key"] = self.app["key"]
+        elif path not in ("/Destiny2/Manifest/", "/Settings/"):
+            raise Problem("请先在「我的守护者」配置自己的 Bungie 应用。")
+        if self.session:
+            headers["Authorization"] = "Bearer " + self.session["token"]
+        response = requests.request(
+            "POST" if body is not None else "GET",
+            HOST + path,
+            params=params,
+            json=body,
+            headers=headers,
+            allow_redirects=False,
+            timeout=(5, 20),
+        )
+        if response.status_code == 401:
+            if not self.session:
+                raise Problem("这个接口需要授权，请先登录 Bungie。")
+            raise Reauthorize("授权已失效，请核对应用配置后重新登录。")
+        if response.status_code == 429:
+            retry = response.headers.get("Retry-After", "60")
+            self.after = time.monotonic() + min(
+                3600, max(10, int(retry) if retry.isdigit() else 60)
+            )
+            raise Problem("Bungie 正在限制刷新频率，已暂停请求，稍后将自动重试。")
+        if response.status_code == 403:
+            raise Problem("Bungie 拒绝了请求，请核对 API Key 和读取权限。")
+        if response.status_code != 200:
+            raise Problem("Bungie 服务暂时不可用，稍后将自动重试。")
+        payload = response.json()
+        if not isinstance(payload, dict):
+            raise Problem("Bungie 暂时没有返回有效数据。")
+        wait = payload.get("ThrottleSeconds", 0)
+        if isinstance(wait, (float, int)) and wait > 0:
+            self.after = time.monotonic() + min(3600, wait)
+        if payload.get("ErrorCode") != 1 or "Response" not in payload:
+            reason = payload.get("ErrorStatus", "")
+            if reason in (
+                "AccessTokenHasExpired",
+                "WebAuthRequired",
+                "AuthorizationCodeInvalid",
+                "AuthorizationRecordNotFound",
+            ):
+                raise Reauthorize("Bungie 登录已过期，请重新授权。")
+            if reason in (
+                "ApiKeyInvalid",
+                "ApiNotCurrentlyAvailable",
+                "ApiKeyDisabled",
+                "ApiKeyMissingFromRequest",
+            ):
+                raise Problem("应用密钥不可用，请核对开发者门户的配置。")
+            if reason in (
+                "DestinyPrivacyRestriction",
+                "InsufficientScope",
+                "DestinyAccountNotFound",
+            ):
+                raise Problem("请核对所选平台、账号隐私和应用所需权限。")
+            if re.fullmatch(r"[a-zA-Z0-9_]{1,95}", str(reason)) and reason:
+                raise Problem("Bungie 返回错误 " + reason + "。")
+            raise Problem("Bungie 没有返回所需数据。")
+        return payload["Response"]
+
+
+def memberships(raw):
+    choices = []
+    primary = str(raw.get("primaryMembershipId") or "")
+    for member in raw.get("destinyMemberships") or []:
+        mid = str(member.get("membershipId") or "")
+        typ = member.get("membershipType")
+        if (
+            not mid.isdigit()
+            or int(mid) == 0
+            or not isinstance(typ, int)
+            or typ <= 0
+            or typ == 254
+        ):
+            continue
+        if not primary and member.get("crossSaveOverride") == typ:
+            primary = mid
+        name = (
+            member.get("bungieGlobalDisplayName")
+            or member.get("displayName")
+            or "守护者"
+        )
+        code = member.get("bungieGlobalDisplayNameCode")
+        if code is not None:
+            name += f"#{str(code).zfill(4)}"
+        choices.append(
+            {
+                "id": mid,
+                "type": typ,
+                "name": name,
+                "platform": PLATFORMS.get(typ, f"平台 {typ}"),
+            }
+        )
+    if not choices:
+        raise Problem("没有找到已关联的命运 2 角色。请在 Bungie.net 核对账号。")
+    for m in choices:
+        m["primary"] = m["id"] == primary
+    return sorted(choices, key=lambda m: (not m["primary"], m["type"] != 3))
+
+
+class Account:
+    """One network worker for both windows. In-flight responses are scoped to a session."""
+
+    def __init__(self, root: Path, notify):
+        self.root = root
+        self.notify = notify
+        self.auth = NativeCallback(root)
+        self.lock = threading.RLock()
+        self.wake = threading.Event()
+        self.stopped = False
+        self.epoch = 0
+        self.public = Platform({}, None)
+        self.writing = threading.Lock()
+        self.client = None
+        self.error = ""
+        self.config = {}
+        self.selected = ""
+        self.follow = True
+        self._clear_data()
+        try:
+            self.config = protected_read(root / "application.bin")
+            session = protected_read(root / "session.bin")
+            if self.config and session:
+                if session.get("expires", 0) > time.time():
+                    self.client = Platform(self.config, session)
+                    self.selected = session.get("membership", "")
+                    self.follow = session.get("follow", True)
+                else:
+                    (root / "session.bin").unlink(missing_ok=True)
+                    self.error = "上次登录已到期，请重新授权。"
+        except Exception as e:
+            self.error = public_message(e)
+
+    def _clear_data(self):
+        self.profile = None
+        self.characters = ""
+        self.accounts = []
+        self.history = []
+        self.history_error = ""
+        self.shops = []
+        self.shop_error = ""
+        self.updated = ""
+        self.activity_updated = ""
+        self.activity_error = ""
+        self.busy = False
+        self.next_profile = self.next_activity = self.next_shops = 0
+        self.refresh_requested = -10
+
+    def snapshot(self, mini=False):
+        with self.lock:
+            signed = self.client is not None
+            v = {
+                "configured": bool(self.config),
+                "signed": signed,
+                "waiting": bool(self.auth.state),
+                "busy": self.busy,
+                "updated": self.updated,
+                "activityUpdated": self.activity_updated,
+                "activity": (self.profile or {}).get("activity"),
+                "error": self.error,
+                "activityError": self.activity_error,
+                "shopError": self.shop_error,
+                "follow": self.follow,
+                "redirect": REDIRECT,
+                "waitingUntil": self.auth.expires,
+                "expires": self.client.session.get("expires") if signed else None,
+            }
+            if not mini:
+                v.update(
+                    accounts=self.accounts,
+                    selected=self.selected,
+                    profile=self.profile,
+                    history=self.history,
+                    historyError=self.history_error,
+                )
+            return v
+
+    def market(self):
+        with self.lock:
+            shops = [
+                s
+                for s in self.shops
+                if datetime.fromisoformat(s["expiresAt"]).timestamp() > time.time()
+            ]
+            active = (
+                self.client is not None and self.client.session["expires"] > time.time()
+            )
+            return dict(
+                busy=bool(
+                    active
+                    and not self.shop_error
+                    and (self.busy or (self.profile and self.next_shops == 0))
+                ),
+                error=self.shop_error or self.error,
+                market=(
+                    {"updatedAt": max(s["asOf"] for s in shops), "shops": shops}
+                    if active and shops
+                    else None
+                ),
+            )
+
+    def consult(self, section, detail, confirm=None):
+        action = detail.get("action", "")
+        arg = detail.get("arg") or ""
+        with self.lock:
+            epoch = self.epoch
+            client = self.client
+            profile = self.profile
+            history = self.history
+            member = next((m for m in self.accounts if m["id"] == self.selected), None)
+            if self.public.app != self.config:
+                self.public = Platform(self.config, None)
+            public = self.public
+        try:
+            if section == "world":
+                result = fetch_world(public.get, action, arg)
+            elif section == "api":
+                source = (
+                    public
+                    if action in ("Destiny2.GetDestinyManifest", ".GetCommonSettings")
+                    else (client or public)
+                )
+                result = query(source, action, arg or {})
+            elif not client or not member or not profile:
+                raise Problem("请先登录并同步角色。")
+            elif section == "career":
+                result = fetch_career(
+                    client.get,
+                    member["type"],
+                    member["id"],
+                    profile["characterId"],
+                    profile,
+                    history,
+                    action,
+                    arg,
+                )
+            elif section == "equipment" and confirm:
+                if not self.writing.acquire(False):
+                    raise Problem("上一次装备操作尚未结束。")
+                try:
+                    path, body, message = item_change(profile, member, action, arg)
+                    if not confirm(message):
+                        return {"cancelled": True}
+                    with self.lock:
+                        if (
+                            self.epoch != epoch
+                            or self.error
+                            or not self.profile
+                            or item_change(self.profile, member, action, arg)
+                            != (path, body, message)
+                        ):
+                            raise Problem("当前角色或物品已变化，请重新同步。")
+                    try:
+                        outcome = client.post(path, body)
+                        if action == "equipMany":
+                            results = (
+                                outcome.get("equipResults", [])
+                                if isinstance(outcome, dict)
+                                else []
+                            )
+                            good = sum(r.get("equipStatus") == 1 for r in results)
+                            if good != len(arg):
+                                raise Problem(
+                                    f"批量穿戴已确认 {good}/{len(arg)} 件成功，请按同步结果核对。"
+                                )
+                    except requests.RequestException:
+                        raise Problem(
+                            "未收到装备操作结果，请先同步或在游戏中确认，不要连续提交。"
+                        )
+                    result = True
+                finally:
+                    self.writing.release()
+                    with self.lock:
+                        if self.epoch == epoch:
+                            self.next_profile = self.next_shops = 0
+                            self.wake.set()
+            else:
+                raise Problem("未识别的操作。")
+            with self.lock:
+                if epoch != self.epoch:
+                    raise Problem("登录或所选角色已改变，请重新查询。")
+            return {"data": result}
+        except Exception as e:
+            if isinstance(e, Reauthorize):
+                with self.lock:
+                    if self.epoch == epoch:
+                        self._logout()
+                        self.error = public_message(e)
+                self.notify()
+            return {"error": public_message(e)}
+
+    def _logout(self):
+        self.epoch += 1
+        self.client = None
+        self._clear_data()
+        self.selected = ""
+        self.error = ""
+        if self.auth.state:
+            self.auth.clear()
+        (self.root / "session.bin").unlink(missing_ok=True)
+
+    def _persist(self):
+        if self.client:
+            protected_write(
+                self.root / "session.bin",
+                {
+                    **self.client.session,
+                    "membership": self.selected,
+                    "follow": self.follow,
+                },
+            )
+
+    def rpc(self, command, arg=None):
+        with self.lock:
+            try:
+                if command == "configure":
+                    new = check_app(
+                        arg.get("client", "").strip(), arg.get("key", "").strip()
+                    )
+                    self._logout()
+                    protected_write(self.root / "application.bin", new)
+                    self.config = new
+                elif command == "login":
+                    if not self.config:
+                        raise Problem("请先配置 Bungie 应用。")
+                    self._logout()
+                    target = self.auth.begin(self.config["client"])
+                    if not webbrowser.open(target, new=2):
+                        self.auth.clear()
+                        raise Problem("系统浏览器无法打开，请检查默认浏览器。")
+                elif command in ("cancel", "logout", "forget"):
+                    self._logout()
+                    if command == "forget":
+                        self.config = {}
+                        (self.root / "application.bin").unlink(missing_ok=True)
+                elif command == "membership":
+                    if not self.client or not any(
+                        m["id"] == arg for m in self.accounts
+                    ):
+                        raise Problem("请选择已关联的平台。")
+                    self.epoch += 1
+                    choices = self.accounts
+                    self._clear_data()
+                    self.accounts = choices
+                    self.selected = arg
+                    self.error = ""
+                    self._persist()
+                elif command == "character":
+                    if not self.profile or not any(
+                        c["id"] == arg for c in self.profile["characters"]
+                    ):
+                        raise Problem("角色不可用，请刷新。")
+                    self.epoch += 1
+                    self.characters = arg
+                    self.shops = []
+                    self.profile = None
+                    self.updated = ""
+                    self.history = []
+                    self.activity_updated = ""
+                    self.activity_error = self.shop_error = self.history_error = (
+                        self.error
+                    ) = ""
+                    self.next_profile = self.next_shops = self.next_activity = 0
+                    self.busy = False
+                elif command == "follow":
+                    self.follow = bool(arg)
+                    if self.follow:
+                        self.activity_updated = ""
+                    self._persist()
+                    self.next_activity = 0
+                elif command == "refresh":
+                    if time.monotonic() - self.refresh_requested >= 10:
+                        self.refresh_requested = time.monotonic()
+                        self.next_profile = self.next_shops = 0
+                else:
+                    raise Problem("不支持的操作。")
+                self.wake.set()
+                return ""
+            except Exception as exc:
+                if command == "login" and self.auth.state:
+                    self.auth.clear()
+                return public_message(exc)
+
+    def start(self):
+        threading.Thread(target=self._run, daemon=True, name="Bungie Sync").start()
+
+    def close(self):
+        with self.lock:
+            self.stopped = True
+            self.epoch += 1
+            if self.auth.state:
+                self.auth.clear()
+            self.wake.set()
+
+    def _next(self):
+        if self.auth.state:
+            code = self.auth.poll()
+            if code:
+                return ("exchange", code)
+        if not self.client:
+            return
+        if self.client.session["expires"] <= time.time():
+            raise Reauthorize("Bungie 授权已到期，请重新登录。")
+        now = time.monotonic()
+        if self.client.after > now:
+            return
+        if now >= self.next_profile:
+            return ("profile", None)
+        if self.profile and self.follow and now >= self.next_activity:
+            return ("activity", None)
+        if self.profile and now >= self.next_shops:
+            return ("shops", None)
+
+    def _one(self):
+        with self.lock:
+            job = self._next()
+            if not job:
+                return False
+            what, arg = job
+            client = self.client
+            app = self.config
+            epoch = self.epoch
+            choices = self.accounts
+            selected = self.selected
+            cid = self.characters
+            p = self.profile
+            if what == "shops":
+                self.next_shops = 0
+            if what in ("exchange", "profile"):
+                self.busy = True
+        if what in ("exchange", "profile"):
+            self.notify()
+        try:
+            if what == "exchange":
+                token = exchange(app, arg)
+                with self.lock:
+                    if epoch != self.epoch:
+                        return True
+                    self.client = Platform(app, token)
+                    self._persist()
+            else:
+                get = client.get
+                if not choices:
+                    choices = memberships(get(MEMBERS))
+                    with self.lock:
+                        if epoch != self.epoch:
+                            return True
+                        self.accounts = choices
+                        self.selected = selected = next(
+                            (m["id"] for m in choices if m["id"] == selected),
+                            choices[0]["id"],
+                        )
+                        self._persist()
+                member = next(m for m in choices if m["id"] == selected)
+                ctx = (get, member["type"], member["id"])
+                if what == "profile":
+                    profile = fetch_profile(*ctx, cid)
+                    if not profile.get("characters") or not profile.get("characterId"):
+                        raise Problem("没有找到角色，请切换平台或检查读取权限。")
+                    with self.lock:
+                        if epoch != self.epoch:
+                            return True
+                        if p and p["characterId"] != profile["characterId"]:
+                            self.history = []
+                            self.shops = []
+                            self.shop_error = self.history_error = ""
+                            self.next_shops = 0
+                        self.profile = profile
+                        self.updated = self.activity_updated = iso(time.time())
+                        self.error = self.activity_error = ""
+                        self.next_profile = time.monotonic() + 300
+                        self.next_activity = time.monotonic() + 40
+                        self.busy = False
+                    self.notify()
+                    try:
+                        history = fetch_history(*ctx, profile["characterId"])
+                        err = ""
+                    except Reauthorize:
+                        raise
+                    except Exception as exc:
+                        history = []
+                        err = public_message(exc)
+                    with self.lock:
+                        if epoch != self.epoch:
+                            return True
+                        self.history = history
+                        self.history_error = err
+                elif what == "activity":
+                    activity = fetch_activity(*ctx, p["characterId"])
+                    with self.lock:
+                        if epoch != self.epoch:
+                            return True
+                        self.profile = {**p, "activity": activity}
+                        self.activity_updated = iso(time.time())
+                        self.next_activity = time.monotonic() + 40
+                        self.activity_error = ""
+                elif what == "shops":
+                    shops = fetch_official_shops(*ctx, p["characterId"], p)
+                    with self.lock:
+                        if epoch != self.epoch:
+                            return True
+                        self.shops = shops
+                        self.shop_error = (
+                            "" if shops else "Bungie 未返回当前角色的在售商品。"
+                        )
+                        due = min(
+                            (
+                                datetime.fromisoformat(s["expiresAt"]).timestamp()
+                                - time.time()
+                                for s in shops
+                            ),
+                            default=900,
+                        )
+                        self.next_shops = time.monotonic() + max(15, min(900, due + 1))
+        except Exception as exc:
+            with self.lock:
+                if epoch != self.epoch:
+                    return True
+                if isinstance(exc, Reauthorize):
+                    self._logout()
+                elif what == "shops":
+                    self.shops = []
+                    self.shop_error = "角色商店读取失败。" + public_message(exc)
+                    self.next_shops = time.monotonic() + 180
+                    return True
+                elif what == "activity":
+                    self.activity_error = public_message(exc)
+                    self.next_activity = time.monotonic() + 90
+                    return True
+                elif what == "profile":
+                    self.next_profile = time.monotonic() + 120
+                    self.shops = []
+                    self.profile = None
+                    self.history = []
+                    self.updated = self.activity_updated = ""
+                self.error = public_message(exc)
+        finally:
+            with self.lock:
+                if epoch == self.epoch:
+                    self.busy = False
+            self.notify()
+        return True
+
+    def _run(self):
+        while not self.stopped:
+            try:
+                if self._one():
+                    continue
+            except Exception as exc:
+                with self.lock:
+                    if isinstance(exc, Reauthorize):
+                        self._logout()
+                    if self.auth.state:
+                        self.auth.clear()
+                    self.error = public_message(exc)
+                self.notify()
+            self.wake.wait(0.7 if self.auth.state else 4)
+            self.wake.clear()

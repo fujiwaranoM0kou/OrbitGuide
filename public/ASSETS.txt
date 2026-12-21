@@ -1,0 +1,21 @@
+星轨 · 素材出处
+
+桌面标志、窗口标志、界面图标使用 Lucide（ISC 与 MIT，见 licenses 目录）。
+https://lucide.dev/icons/orbit
+https://www.npmjs.com/package/lucide-static
+https://www.npmjs.com/package/lucide-react
+public/logo.svg 直接取自 lucide-static/icons/orbit.svg。Windows 图标按应用主题色将同一图标封装为 ICO。
+动效使用 Animate.css（见 licenses/animate.css.txt）
+https://animate.style/
+
+主图和新手指南截图使用 Bungie Help 公开的原图，版权所有 © Bungie, Inc.
+banner.jpg  https://help.bungie.net/hc/article_attachments/45319725279124
+loadout.jpg  https://help.bungie.net/hc/article_attachments/47118262501140
+director.jpg  https://help.bungie.net/hc/article_attachments/50115366247828
+tower.jpg  https://help.bungie.net/hc/article_attachments/45546689385108
+29 张商店和攻略题图的来源请见 art/sources.txt。
+图鉴文字和物品图标来自命运 2 公开定义清单，部分辅助内容根据 Bungie 官方攻略和社区资料整理。详细来源见源码 tools/atlas.md 及程序内各条目。
+商店、动态和角色数据来自 Bungie 官方接口。攻略索引来自哔哩哔哩、电玩帮和游民星空，仅包含来源元数据和原站链接。图文与视频按需从原站加载。
+本应用是个人学习用途的非官方项目。公开可访问的官方图片并非开放许可素材，不代表已取得对外发行、二次授权或商业使用许可。
+https://help.bungie.net/hc/en-us/articles/360049201911-Intellectual-Property-and-Trademarks
+https://www.bungie.net/7/en/Legal/terms

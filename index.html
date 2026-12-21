@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval'; frame-src https://www.vgover.com https://www.gamersky.com https://player.bilibili.com https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'"
+    />
+    <title>星轨 · Orbit</title>
+    <link rel="icon" href="./logo.svg" />
+  </head>
+  <body style="background: #0c0e16; color: #d9d2ff; margin: 0">
+    <div id="root">
+      <div style="height: 100vh; display: grid; place-content: center">
+        <img src="./logo.svg" width="66" alt="星轨" />
+      </div>
+    </div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

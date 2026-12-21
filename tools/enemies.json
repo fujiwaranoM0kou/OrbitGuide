@@ -1,0 +1,1055 @@
+[
+  {
+    "id": "a-enemy-barrier-champion",
+    "title": "屏障勇士",
+    "category": "敌人",
+    "summary": "勇士 · Barrier Champion",
+    "tags": [
+      "勇士",
+      "反屏障"
+    ],
+    "aliases": [
+      "Barrier Champion",
+      "Champion",
+      "三角",
+      "破盾",
+      "盾勇",
+      "穿盾",
+      "贯穿护盾"
+    ],
+    "details": [
+      {
+        "label": "英文名",
+        "value": "Barrier Champion"
+      },
+      {
+        "label": "分类",
+        "value": "勇士"
+      }
+    ],
+    "url": "https://www.bungie.net/7/zh-chs/News/Article/destiny_update_9_7_0"
+  },
+  {
+    "id": "a-enemy-overload-champion",
+    "title": "过载勇士",
+    "category": "敌人",
+    "summary": "勇士 · Overload Champion",
+    "tags": [
+      "勇士",
+      "反过载"
+    ],
+    "aliases": [
+      "Overload Champion",
+      "Champion",
+      "圆圈",
+      "干扰",
+      "过载怪"
+    ],
+    "details": [
+      {
+        "label": "英文名",
+        "value": "Overload Champion"
+      },
+      {
+        "label": "分类",
+        "value": "勇士"
+      }
+    ],
+    "url": "https://www.bungie.net/7/zh-chs/News/Article/destiny_update_9_7_0"
+  },
+  {
+    "id": "a-enemy-unstoppable-champion",
+    "title": "势不可挡勇士",
+    "category": "敌人",
+    "summary": "勇士 · Unstoppable Champion",
+    "tags": [
+      "勇士",
+      "反势不可挡"
+    ],
+    "aliases": [
+      "Unstoppable Champion",
+      "Champion",
+      "方块",
+      "无阻",
+      "不可阻挡",
+      "势不可当",
+      "不可挡"
+    ],
+    "details": [
+      {
+        "label": "英文名",
+        "value": "Unstoppable Champion"
+      },
+      {
+        "label": "分类",
+        "value": "勇士"
+      }
+    ],
+    "url": "https://www.bungie.net/7/zh-chs/News/Article/destiny_update_9_7_0"
+  },
+  {
+    "id": "a-enemy-servitor",
+    "title": "魔眼",
+    "category": "敌人",
+    "summary": "堕落者 · Servitor",
+    "tags": [
+      "堕落者",
+      "免疫连线"
+    ],
+    "aliases": [
+      "Servitor",
+      "Fallen",
+      "紫球",
+      "球精灵",
+      "免疫"
+    ],
+    "details": [
+      {
+        "label": "英文名",
+        "value": "Servitor"
+      },
+      {
+        "label": "分类",
+        "value": "堕落者"
+      }
+    ],
+    "url": "https://www.destinypedia.com/Servitor"
+  },
+  {
+    "id": "a-enemy-exploder-shank",
+    "title": "自爆侦察机",
+    "category": "敌人",
+    "summary": "堕落者 · Exploder Shank",
+    "tags": [
+      "堕落者",
+      "自爆"
+    ],
+    "aliases": [
+      "Exploder Shank",
+      "Fallen",
+      "自爆飞机",
+      "炸弹飞机"
+    ],
+    "details": [
+      {
+        "label": "英文名",
+        "value": "Exploder Shank"
+      },
+      {
+        "label": "分类",
+        "value": "堕落者"
+      }
+    ],
+    "url": "https://www.destinypedia.com/Exploder_Shank"
+  },
+  {
+    "id": "a-enemy-vandal",
+    "title": "堕落者暴徒",
+    "category": "敌人",
+    "summary": "堕落者 · Vandal",
+    "tags": [
+      "堕落者",
+      "远程"
+    ],
+    "aliases": [
+      "Vandal",
+      "Fallen",
+      "堕落者狙击手"
+    ],
+    "details": [
+      {
+        "label": "英文名",
+        "value": "Vandal"
+      },
+      {
+        "label": "分类",
+        "value": "堕落者"
+      }
+    ],
+    "url": "https://www.destinypedia.com/Vandal"
+  },
+  {
+    "id": "a-enemy-captain",
+    "title": "堕落者队长",
+    "category": "敌人",
+    "summary": "堕落者 · Captain",
+    "tags": [
+      "堕落者",
+      "瞬移"
+    ],
+    "aliases": [
+      "Captain",
+      "Fallen",
+      "堕落队长"
+    ],
+    "details": [
+      {
+        "label": "英文名",
+        "value": "Captain"
+      },
+      {
+        "label": "分类",
+        "value": "堕落者"
+      }
+    ],
+    "url": "https://www.destinypedia.com/Captain"
+  },
+  {
+    "id": "a-enemy-lightbearer-knight",
+    "title": "邪魔族守护者骑士",
+    "category": "敌人",
+    "summary": "邪魔族 · Lightbearer Knight",
+    "tags": [
+      "邪魔族",
+      "复活"
+    ],
+    "aliases": [
+      "Lightbearer Knight",
+      "Hive",
+      "光明骑士",
+      "邪魔族机灵",
+      "邪魔族守护者",
+      "捏机灵"
+    ],
+    "details": [
+      {
+        "label": "英文名",
+        "value": "Lightbearer Knight"
+      },
+      {
+        "label": "分类",
+        "value": "邪魔族"
+      }
+    ],
+    "url": "https://www.destinypedia.com/Lightbearer_Knight"
+  },
+  {
+    "id": "a-enemy-cursed-thrall",
+    "title": "诅咒怨魂",
+    "category": "敌人",
+    "summary": "邪魔族 · Cursed Thrall",
+    "tags": [
+      "邪魔族",
+      "自爆"
+    ],
+    "aliases": [
+      "Cursed Thrall",
+      "Hive",
+      "自爆怪",
+      "自爆怨魂"
+    ],
+    "details": [
+      {
+        "label": "英文名",
+        "value": "Cursed Thrall"
+      },
+      {
+        "label": "分类",
+        "value": "邪魔族"
+      }
+    ],
+    "url": "https://www.destinypedia.com/Cursed_Thrall"
+  },
+  {
+    "id": "a-enemy-thrall",
+    "title": "怨魂",
+    "category": "敌人",
+    "summary": "邪魔族 · Thrall",
+    "tags": [
+      "邪魔族",
+      "近战"
+    ],
+    "aliases": [
+      "Thrall",
+      "Hive",
+      "小白怪"
+    ],
+    "details": [
+      {
+        "label": "英文名",
+        "value": "Thrall"
+      },
+      {
+        "label": "分类",
+        "value": "邪魔族"
+      }
+    ],
+    "url": "https://www.destinypedia.com/Thrall"
+  },
+  {
+    "id": "a-enemy-ogre",
+    "title": "邪魔族虫瘤",
+    "category": "敌人",
+    "summary": "邪魔族 · Ogre",
+    "tags": [
+      "邪魔族",
+      "持续射击"
+    ],
+    "aliases": [
+      "Ogre",
+      "Hive",
+      "食人魔",
+      "大眼怪"
+    ],
+    "details": [
+      {
+        "label": "英文名",
+        "value": "Ogre"
+      },
+      {
+        "label": "分类",
+        "value": "邪魔族"
+      }
+    ],
+    "url": "https://www.destinypedia.com/Ogre"
+  },
+  {
+    "id": "a-enemy-wizard",
+    "title": "邪魔族巫师",
+    "category": "敌人",
+    "summary": "邪魔族 · Wizard",
+    "tags": [
+      "邪魔族",
+      "范围伤害"
+    ],
+    "aliases": [
+      "Wizard",
+      "Hive",
+      "女巫"
+    ],
+    "details": [
+      {
+        "label": "英文名",
+        "value": "Wizard"
+      },
+      {
+        "label": "分类",
+        "value": "邪魔族"
+      }
+    ],
+    "url": "https://www.destinypedia.com/Wizard"
+  },
+  {
+    "id": "a-enemy-knight",
+    "title": "邪魔族骑士",
+    "category": "敌人",
+    "summary": "邪魔族 · Knight",
+    "tags": [
+      "邪魔族",
+      "防御"
+    ],
+    "aliases": [
+      "Knight",
+      "Hive",
+      "大剑骑士"
+    ],
+    "details": [
+      {
+        "label": "英文名",
+        "value": "Knight"
+      },
+      {
+        "label": "分类",
+        "value": "邪魔族"
+      }
+    ],
+    "url": "https://www.destinypedia.com/Knight"
+  },
+  {
+    "id": "a-enemy-phalanx",
+    "title": "卡巴尔方阵士兵",
+    "category": "敌人",
+    "summary": "卡巴尔 · Phalanx",
+    "tags": [
+      "卡巴尔",
+      "持盾"
+    ],
+    "aliases": [
+      "Phalanx",
+      "Cabal",
+      "盾兵",
+      "方阵兵"
+    ],
+    "details": [
+      {
+        "label": "英文名",
+        "value": "Phalanx"
+      },
+      {
+        "label": "分类",
+        "value": "卡巴尔"
+      }
+    ],
+    "url": "https://www.destinypedia.com/Phalanx"
+  },
+  {
+    "id": "a-enemy-incendior",
+    "title": "卡巴尔火枪兵",
+    "category": "敌人",
+    "summary": "卡巴尔 · Incendior",
+    "tags": [
+      "卡巴尔",
+      "火焰"
+    ],
+    "aliases": [
+      "Incendior",
+      "Cabal",
+      "喷火兵",
+      "背包兵"
+    ],
+    "details": [
+      {
+        "label": "英文名",
+        "value": "Incendior"
+      },
+      {
+        "label": "分类",
+        "value": "卡巴尔"
+      }
+    ],
+    "url": "https://www.destinypedia.com/Incendior"
+  },
+  {
+    "id": "a-enemy-colossus",
+    "title": "卡巴尔巨像",
+    "category": "敌人",
+    "summary": "卡巴尔 · Colossus",
+    "tags": [
+      "卡巴尔",
+      "火力压制"
+    ],
+    "aliases": [
+      "Colossus",
+      "Cabal",
+      "巨人",
+      "重装兵",
+      "大胖子"
+    ],
+    "details": [
+      {
+        "label": "英文名",
+        "value": "Colossus"
+      },
+      {
+        "label": "分类",
+        "value": "卡巴尔"
+      }
+    ],
+    "url": "https://www.destinypedia.com/Colossus"
+  },
+  {
+    "id": "a-enemy-psion",
+    "title": "卡巴尔辅助士兵",
+    "category": "敌人",
+    "summary": "卡巴尔 · Psion",
+    "tags": [
+      "卡巴尔",
+      "击飞"
+    ],
+    "aliases": [
+      "Psion",
+      "Cabal",
+      "灵能兵"
+    ],
+    "details": [
+      {
+        "label": "英文名",
+        "value": "Psion"
+      },
+      {
+        "label": "分类",
+        "value": "卡巴尔"
+      }
+    ],
+    "url": "https://www.destinypedia.com/Psion"
+  },
+  {
+    "id": "a-enemy-legionary",
+    "title": "卡巴尔军团士兵",
+    "category": "敌人",
+    "summary": "卡巴尔 · Legionary",
+    "tags": [
+      "卡巴尔",
+      "投射物"
+    ],
+    "aliases": [
+      "Legionary",
+      "Cabal",
+      "军团兵"
+    ],
+    "details": [
+      {
+        "label": "英文名",
+        "value": "Legionary"
+      },
+      {
+        "label": "分类",
+        "value": "卡巴尔"
+      }
+    ],
+    "url": "https://www.destinypedia.com/Legionary"
+  },
+  {
+    "id": "a-enemy-goblin",
+    "title": "Vex哥布林",
+    "category": "敌人",
+    "summary": "Vex · Goblin",
+    "tags": [
+      "Vex",
+      "弱点"
+    ],
+    "aliases": [
+      "Goblin",
+      "威克斯",
+      "哥布林",
+      "机器人"
+    ],
+    "details": [
+      {
+        "label": "英文名",
+        "value": "Goblin"
+      },
+      {
+        "label": "分类",
+        "value": "Vex"
+      }
+    ],
+    "url": "https://www.destinypedia.com/Goblin"
+  },
+  {
+    "id": "a-enemy-hobgoblin",
+    "title": "Vex高等哥布林",
+    "category": "敌人",
+    "summary": "Vex · Hobgoblin",
+    "tags": [
+      "Vex",
+      "狙击"
+    ],
+    "aliases": [
+      "Hobgoblin",
+      "威克斯",
+      "大哥布林",
+      "狙击哥布林"
+    ],
+    "details": [
+      {
+        "label": "英文名",
+        "value": "Hobgoblin"
+      },
+      {
+        "label": "分类",
+        "value": "Vex"
+      }
+    ],
+    "url": "https://www.destinypedia.com/Hobgoblin"
+  },
+  {
+    "id": "a-enemy-hydra",
+    "title": "Vex九头蛇",
+    "category": "敌人",
+    "summary": "Vex · Hydra",
+    "tags": [
+      "Vex",
+      "旋转盾"
+    ],
+    "aliases": [
+      "Hydra",
+      "威克斯",
+      "九头蛇"
+    ],
+    "details": [
+      {
+        "label": "英文名",
+        "value": "Hydra"
+      },
+      {
+        "label": "分类",
+        "value": "Vex"
+      }
+    ],
+    "url": "https://www.destinypedia.com/Hydra"
+  },
+  {
+    "id": "a-enemy-wyvern",
+    "title": "Vex飞龙",
+    "category": "敌人",
+    "summary": "Vex · Wyvern",
+    "tags": [
+      "Vex",
+      "俯冲"
+    ],
+    "aliases": [
+      "Wyvern",
+      "威克斯",
+      "飞龙",
+      "机械鸡",
+      "铁鸡"
+    ],
+    "details": [
+      {
+        "label": "英文名",
+        "value": "Wyvern"
+      },
+      {
+        "label": "分类",
+        "value": "Vex"
+      }
+    ],
+    "url": "https://www.destinypedia.com/Wyvern"
+  },
+  {
+    "id": "a-enemy-minotaur",
+    "title": "Vex米诺陶",
+    "category": "敌人",
+    "summary": "Vex · Minotaur",
+    "tags": [
+      "Vex",
+      "瞬移"
+    ],
+    "aliases": [
+      "Minotaur",
+      "威克斯",
+      "牛头人",
+      "米诺陶"
+    ],
+    "details": [
+      {
+        "label": "英文名",
+        "value": "Minotaur"
+      },
+      {
+        "label": "分类",
+        "value": "Vex"
+      }
+    ],
+    "url": "https://www.destinypedia.com/Minotaur"
+  },
+  {
+    "id": "a-enemy-taken-psion",
+    "title": "傀儡辅助士兵",
+    "category": "敌人",
+    "summary": "傀儡军团 · Taken Psion",
+    "tags": [
+      "傀儡军团",
+      "分裂"
+    ],
+    "aliases": [
+      "Taken Psion",
+      "Taken",
+      "分裂怪",
+      "傀儡灵能兵"
+    ],
+    "details": [
+      {
+        "label": "英文名",
+        "value": "Taken Psion"
+      },
+      {
+        "label": "分类",
+        "value": "傀儡军团"
+      }
+    ],
+    "url": "https://www.destinypedia.com/Taken_Psion"
+  },
+  {
+    "id": "a-enemy-taken-goblin",
+    "title": "傀儡哥布林",
+    "category": "敌人",
+    "summary": "傀儡军团 · Taken Goblin",
+    "tags": [
+      "傀儡军团",
+      "免疫连线"
+    ],
+    "aliases": [
+      "Taken Goblin",
+      "Taken",
+      "连线怪"
+    ],
+    "details": [
+      {
+        "label": "英文名",
+        "value": "Taken Goblin"
+      },
+      {
+        "label": "分类",
+        "value": "傀儡军团"
+      }
+    ],
+    "url": "https://www.destinypedia.com/Taken_Goblin"
+  },
+  {
+    "id": "a-enemy-taken-phalanx",
+    "title": "傀儡方阵士兵",
+    "category": "敌人",
+    "summary": "傀儡军团 · Taken Phalanx",
+    "tags": [
+      "傀儡军团",
+      "击退"
+    ],
+    "aliases": [
+      "Taken Phalanx",
+      "Taken",
+      "推人怪",
+      "吹飞怪"
+    ],
+    "details": [
+      {
+        "label": "英文名",
+        "value": "Taken Phalanx"
+      },
+      {
+        "label": "分类",
+        "value": "傀儡军团"
+      }
+    ],
+    "url": "https://www.destinypedia.com/Taken_Phalanx"
+  },
+  {
+    "id": "a-enemy-taken-captain",
+    "title": "傀儡队长",
+    "category": "敌人",
+    "summary": "傀儡军团 · Taken Captain",
+    "tags": [
+      "傀儡军团",
+      "致盲"
+    ],
+    "aliases": [
+      "Taken Captain",
+      "Taken",
+      "黑球怪"
+    ],
+    "details": [
+      {
+        "label": "英文名",
+        "value": "Taken Captain"
+      },
+      {
+        "label": "分类",
+        "value": "傀儡军团"
+      }
+    ],
+    "url": "https://www.destinypedia.com/Taken_Captain"
+  },
+  {
+    "id": "a-enemy-taken-vandal",
+    "title": "傀儡暴徒",
+    "category": "敌人",
+    "summary": "傀儡军团 · Taken Vandal",
+    "tags": [
+      "傀儡军团",
+      "球形盾"
+    ],
+    "aliases": [
+      "Taken Vandal",
+      "Taken",
+      "泡泡狙"
+    ],
+    "details": [
+      {
+        "label": "英文名",
+        "value": "Taken Vandal"
+      },
+      {
+        "label": "分类",
+        "value": "傀儡军团"
+      }
+    ],
+    "url": "https://www.destinypedia.com/Taken_Vandal"
+  },
+  {
+    "id": "a-enemy-chieftain",
+    "title": "嗤魅酋长",
+    "category": "敌人",
+    "summary": "嗤魅 · Chieftain",
+    "tags": [
+      "嗤魅",
+      "图腾"
+    ],
+    "aliases": [
+      "Chieftain",
+      "Scorn",
+      "首领",
+      "骑士长",
+      "图腾怪"
+    ],
+    "details": [
+      {
+        "label": "英文名",
+        "value": "Chieftain"
+      },
+      {
+        "label": "分类",
+        "value": "嗤魅"
+      }
+    ],
+    "url": "https://www.destinypedia.com/Chieftain"
+  },
+  {
+    "id": "a-enemy-screeb",
+    "title": "嗤魅自爆兵",
+    "category": "敌人",
+    "summary": "嗤魅 · Screeb",
+    "tags": [
+      "嗤魅",
+      "自爆"
+    ],
+    "aliases": [
+      "Screeb",
+      "Scorn",
+      "自爆狗",
+      "自爆虫",
+      "狂吠者"
+    ],
+    "details": [
+      {
+        "label": "英文名",
+        "value": "Screeb"
+      },
+      {
+        "label": "分类",
+        "value": "嗤魅"
+      }
+    ],
+    "url": "https://www.destinypedia.com/Screeb"
+  },
+  {
+    "id": "a-enemy-ravager",
+    "title": "嗤魅掠夺者",
+    "category": "敌人",
+    "summary": "嗤魅 · Ravager",
+    "tags": [
+      "嗤魅",
+      "近战"
+    ],
+    "aliases": [
+      "Ravager",
+      "Scorn",
+      "香炉怪"
+    ],
+    "details": [
+      {
+        "label": "英文名",
+        "value": "Ravager"
+      },
+      {
+        "label": "分类",
+        "value": "嗤魅"
+      }
+    ],
+    "url": "https://www.destinypedia.com/Ravager"
+  },
+  {
+    "id": "a-enemy-abomination",
+    "title": "嗤魅憎恶",
+    "category": "敌人",
+    "summary": "嗤魅 · Abomination",
+    "tags": [
+      "嗤魅",
+      "范围伤害"
+    ],
+    "aliases": [
+      "Abomination",
+      "Scorn",
+      "憎恶",
+      "大胖子"
+    ],
+    "details": [
+      {
+        "label": "英文名",
+        "value": "Abomination"
+      },
+      {
+        "label": "分类",
+        "value": "嗤魅"
+      }
+    ],
+    "url": "https://www.destinypedia.com/Abomination"
+  },
+  {
+    "id": "a-enemy-lurker",
+    "title": "嗤魅潜伏者",
+    "category": "敌人",
+    "summary": "嗤魅 · Lurker",
+    "tags": [
+      "嗤魅",
+      "持盾"
+    ],
+    "aliases": [
+      "Lurker",
+      "Scorn",
+      "圆盾兵"
+    ],
+    "details": [
+      {
+        "label": "英文名",
+        "value": "Lurker"
+      },
+      {
+        "label": "分类",
+        "value": "嗤魅"
+      }
+    ],
+    "url": "https://www.destinypedia.com/Lurker"
+  },
+  {
+    "id": "a-enemy-tormentor",
+    "title": "折磨者",
+    "category": "敌人",
+    "summary": "恐惧 · Tormentor",
+    "tags": [
+      "恐惧",
+      "阶段弱点"
+    ],
+    "aliases": [
+      "Tormentor",
+      "Dread",
+      "镰刀怪",
+      "大镰刀"
+    ],
+    "details": [
+      {
+        "label": "英文名",
+        "value": "Tormentor"
+      },
+      {
+        "label": "分类",
+        "value": "恐惧"
+      }
+    ],
+    "url": "https://www.destinypedia.com/Tormentor"
+  },
+  {
+    "id": "a-enemy-grim",
+    "title": "狰狞",
+    "category": "敌人",
+    "summary": "恐惧 · Grim",
+    "tags": [
+      "恐惧",
+      "技能压制"
+    ],
+    "aliases": [
+      "Grim",
+      "Dread",
+      "蝙蝠",
+      "飞蝠"
+    ],
+    "details": [
+      {
+        "label": "英文名",
+        "value": "Grim"
+      },
+      {
+        "label": "分类",
+        "value": "恐惧"
+      }
+    ],
+    "url": "https://www.bungie.net/7/zh-chs/News/article/d2_intothelight_tfs_recap"
+  },
+  {
+    "id": "a-enemy-husk",
+    "title": "躯壳",
+    "category": "敌人",
+    "summary": "恐惧 · Husk",
+    "tags": [
+      "恐惧",
+      "追踪"
+    ],
+    "aliases": [
+      "Husk",
+      "Dread",
+      "双刀怪",
+      "魂灵"
+    ],
+    "details": [
+      {
+        "label": "英文名",
+        "value": "Husk"
+      },
+      {
+        "label": "分类",
+        "value": "恐惧"
+      }
+    ],
+    "url": "https://www.destinypedia.com/Husk"
+  },
+  {
+    "id": "a-enemy-subjugator",
+    "title": "镇压者",
+    "category": "敌人",
+    "summary": "恐惧 · Subjugator",
+    "tags": [
+      "恐惧",
+      "控场"
+    ],
+    "aliases": [
+      "Subjugator",
+      "Dread",
+      "压制者"
+    ],
+    "details": [
+      {
+        "label": "英文名",
+        "value": "Subjugator"
+      },
+      {
+        "label": "分类",
+        "value": "恐惧"
+      }
+    ],
+    "url": "https://www.destinypedia.com/Subjugator"
+  },
+  {
+    "id": "a-enemy-weaver",
+    "title": "恐惧编织者",
+    "category": "敌人",
+    "summary": "恐惧 · Weaver",
+    "tags": [
+      "恐惧",
+      "牵引"
+    ],
+    "aliases": [
+      "Weaver",
+      "Dread",
+      "拉人怪",
+      "编织者"
+    ],
+    "details": [
+      {
+        "label": "英文名",
+        "value": "Weaver"
+      },
+      {
+        "label": "分类",
+        "value": "恐惧"
+      }
+    ],
+    "url": "https://www.bungie.net/7/zh-chs/News/article/d2_intothelight_tfs_recap"
+  },
+  {
+    "id": "a-enemy-attendant",
+    "title": "恐惧侍从",
+    "category": "敌人",
+    "summary": "恐惧 · Attendant",
+    "tags": [
+      "恐惧",
+      "冻结"
+    ],
+    "aliases": [
+      "Attendant",
+      "Dread",
+      "冰冻怪",
+      "侍从"
+    ],
+    "details": [
+      {
+        "label": "英文名",
+        "value": "Attendant"
+      },
+      {
+        "label": "分类",
+        "value": "恐惧"
+      }
+    ],
+    "url": "https://www.bungie.net/7/zh-chs/News/article/d2_intothelight_tfs_recap"
+  }
+]

@@ -1,0 +1,110 @@
+星轨 · 攻略卡片和商人配图出处
+核查日期 2026-12-21
+
+所列 JPG 均为 Bungie 网站上公开提供的《命运 2》原图，仅改用本地文件名。
+Destiny 及 Destiny 2 的图像与商标归 Bungie, Inc. 及相应权利人所有。
+星轨为非官方个人非商业攻略工具，与 Bungie 无隶属关系，未获官方背书。
+
+适用条款
+[A] Bungie 知识产权与商标政策，参见社区创作指引
+https://help.bungie.net/hc/en-us/articles/360049201911-Intellectual-Property-and-Trademarks
+[B] Bungie 网站使用条款
+https://www.bungie.net/7/en/Legal/Terms
+
+这些配图供个人离线查阅。原图可以免费浏览，版权仍由原权利人持有。
+社区创作指引本身并未授予通用版权许可。若要公开再发行或用于商业用途，应先核实相应权利和许可要求。
+
+资料索引
+官方 Destiny 2 Manifest，版本 245114.26.10.13.2000-1-bnet.66137
+https://www.bungie.net/Platform/Destiny2/Manifest/
+[BH] Bungie Help 新玩家指南第 3 章，Armor 部分
+https://help.bungie.net/hc/en-us/articles/45080200239892--3-Your-Guardian-Subclasses-Abilities-and-Gear
+
+文件、定义与具体条款
+hunter.jpg · DestinyInventoryItemDefinition 2453351420 / screenshot · [A] [B]
+https://www.bungie.net/common/destiny2_content/screenshots/2453351420.jpg
+
+warlock.jpg · DestinyInventoryItemDefinition 3941205951 / screenshot · [A] [B]
+https://www.bungie.net/common/destiny2_content/screenshots/3941205951.jpg
+
+titan.jpg · DestinyInventoryItemDefinition 2550323932 / screenshot · [A] [B]
+https://www.bungie.net/common/destiny2_content/screenshots/2550323932.jpg
+
+vault.jpg · DestinyActivityDefinition 3881495763 / pgcrImage · [A] [B]
+https://www.bungie.net/img/destiny_content/pgcr/vault_of_glass.jpg
+
+prophecy.jpg · DestinyActivityDefinition 1077850348 / pgcrImage · [A] [B]
+https://www.bungie.net/img/destiny_content/pgcr/dungeon_prophecy.jpg
+
+xur.jpg · DestinyVendorDefinition 2190858386 / displayProperties.largeIcon · [A] [B]
+https://www.bungie.net/common/destiny2_content/icons/801c07dc080b79c7da99ac4f59db1f66.jpg
+
+eververse.jpg · DestinyVendorDefinition 3790213143 / displayProperties.largeIcon · [A] [B]
+https://www.bungie.net/common/destiny2_content/icons/79e6427d92328e554f585fe8886fce52.jpg
+
+story.jpg · DestinyActivityDefinition 3982116234 / pgcrImage · [A] [B]
+https://www.bungie.net/img/destiny_content/pgcr/new_light.jpg
+
+new-light.jpg · DestinyActivityDefinition 3906017155 / pgcrImage · [A] [B]
+https://www.bungie.net/img/destiny_content/pgcr/cosmodrome-mission-launchpad.jpg
+
+weekly.jpg · DestinyActivityDefinition 3737830648 / pgcrImage · [A] [B]
+https://www.bungie.net/img/destiny_content/pgcr/tower.jpg
+
+crafting.jpg · DestinyActivityDefinition 2081550970 / pgcrImage · [A] [B]
+https://www.bungie.net/img/destiny_content/pgcr/mars_enclave.jpg
+
+champions.jpg · DestinyActivityDefinition 1346366017 / pgcrImage · [A] [B]
+https://www.bungie.net/img/destiny_content/pgcr/strike_lightblade.jpg
+
+vanguard.jpg · DestinyActivityDefinition 492869759 / pgcrImage · [A] [B]
+https://www.bungie.net/img/destiny_content/pgcr/vanguard_strike_playlist.jpg
+
+gambit.jpg · DestinyActivityDefinition 1164220121 / pgcrImage · [A] [B]
+https://www.bungie.net/img/destiny_content/pgcr/gambit_badlands.jpg
+
+control.jpg · DestinyActivityDefinition 3651044232 / pgcrImage · [A] [B]
+https://www.bungie.net/img/destiny_content/pgcr/control.jpg
+
+witch-ritual.jpg · DestinyActivityDefinition 153838906 / pgcrImage · [A] [B]
+https://www.bungie.net/img/destiny_content/pgcr/mission_dethrone.jpg
+
+lightfall-calus.jpg · DestinyActivityDefinition 1152906386 / pgcrImage · [A] [B]
+https://www.bungie.net/img/destiny_content/pgcr/lightfall_mission_suplex.jpg
+
+whisper.jpg · DestinyActivityDefinition 576782083 / pgcrImage · [A] [B]
+https://www.bungie.net/img/destiny_content/pgcr/whisper.jpg
+
+grasp-of-avarice.jpg · DestinyActivityDefinition 4078656646 / pgcrImage · [A] [B]
+https://www.bungie.net/img/destiny_content/pgcr/30th-anniversary-grasp-of-avarice.jpg
+
+deep-stone-crypt.jpg · DestinyActivityDefinition 910380154 / pgcrImage · [A] [B]
+https://www.bungie.net/img/destiny_content/pgcr/europa-raid-deep-stone-crypt.jpg
+
+root-nightmares.jpg · DestinyActivityDefinition 2381413764 / pgcrImage · [A] [B]
+https://www.bungie.net/img/destiny_content/pgcr/raid_root_of_nightmares.jpg
+
+spire-watcher.jpg · DestinyActivityDefinition 1262462921 / pgcrImage · [A] [B]
+https://www.bungie.net/img/destiny_content/pgcr/dungeon_spire_of_the_watcher.jpg
+
+shattered-throne.jpg · DestinyActivityDefinition 2032534090 / pgcrImage · [A] [B]
+https://www.bungie.net/img/destiny_content/pgcr/mission_labyrinth.jpg
+
+sparrow-racing.jpg · DestinyActivityDefinition 4058499058 / pgcrImage · [A] [B]
+https://www.bungie.net/img/destiny_content/pgcr/srl_quantum_circuit.jpg
+
+arc-hunter.jpg · DestinyInventoryItemDefinition 2328211300 / screenshot · [A] [B]
+https://www.bungie.net/common/destiny2_content/screenshots/2328211300.jpg
+
+void-warlock.jpg · DestinyInventoryItemDefinition 2849050827 / screenshot · [A] [B]
+https://www.bungie.net/common/destiny2_content/screenshots/2849050827.jpg
+
+arc-titan.jpg · DestinyInventoryItemDefinition 2932390016 / screenshot · [A] [B]
+https://www.bungie.net/common/destiny2_content/screenshots/2932390016.jpg
+
+armor-basics.jpg · [BH] Armor · [A] [B]
+https://help.bungie.net/hc/article_attachments/45084857910292
+
+find-fireteam.jpg · Bungie Help 火力战队搜索器指南 · [A] [B]
+https://help.bungie.net/hc/en-us/articles/25787853699220-Fireteam-Finder-Guide
+https://help.bungie.net/hc/article_attachments/29835261281044
