@@ -1,0 +1,345 @@
+.roll-god {
+  --roll: #f4ce78;
+}
+.roll-keep {
+  --roll: #78dfbb;
+}
+.roll-core {
+  --roll: #87c8ff;
+}
+.roll-review {
+  --roll: #ff998e;
+}
+.roll-compare {
+  --roll: #c9aeff;
+}
+.rollBar {
+  margin: 0 0 14px;
+}
+.vaultTips:has(+ .rollBar) {
+  margin-bottom: 10px;
+}
+.rollBar + .vaultBoard .vaultScroll {
+  height: clamp(310px, calc(100vh - 419px), 1080px);
+}
+.rollControls,
+.rollFacts,
+.rollParts,
+.rollTabs,
+.rollLinks,
+.rollLine {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.rollControls button,
+.rollTabs button {
+  font-size: 12px;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  background: #ffffff04;
+  color: var(--roll, #b3bad0);
+  border-radius: 7px;
+  gap: 6px;
+}
+.rollControls b {
+  font:
+    600 12px 'Segoe UI',
+    sans-serif;
+  margin-left: 2px;
+}
+.rollControls button[aria-pressed='true'],
+.rollControls button:hover,
+.rollTabs button[aria-pressed='true'],
+.rollTabs button:hover {
+  border-color: color-mix(in srgb, var(--roll, #ba9cff) 45%, transparent);
+  background: color-mix(in srgb, var(--roll, #ba9cff) 13%, transparent);
+  color: var(--roll, #dccaff);
+}
+.rollControls .rollExplain {
+  margin-left: auto;
+  padding-inline: 1px;
+  border: 0;
+  background: none;
+}
+.rollControls svg,
+.rollBadge svg {
+  stroke-width: 2.25;
+}
+.rollHelp,
+.rollPanel {
+  background: #111420;
+  border: 1px solid var(--border);
+  padding: 12px 14px;
+  border-radius: 11px;
+  margin: 10px 0 13px;
+  line-height: 1.55;
+}
+.rollHelp b,
+.rollFacts strong,
+.rollLine button {
+  color: var(--roll, #c1c8dd);
+}
+.rollHelp small,
+.rollPanel small {
+  color: #abb4cc;
+  margin: 5px 0 0;
+}
+.rollHelp small b {
+  display: inline-block;
+  min-width: 89px;
+}
+.rollLinks {
+  gap: 5px 14px;
+  margin-top: 6px;
+}
+.rollLinks .link,
+.rollNegative .link {
+  font-size: 12px;
+  gap: 4px;
+  text-align: left;
+}
+.vaultTile .rollBadge {
+  position: absolute;
+  bottom: 24px;
+  left: 3px;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  background: var(--roll);
+  color: #10101d;
+  border-radius: 5px;
+  box-shadow: 0 0 0 1px #10101d88;
+}
+.rollPanel {
+  margin-top: 12px;
+  font-size: 13px;
+}
+.rollLine {
+  justify-content: space-between;
+  font-size: 14px;
+}
+.rollLine button {
+  font-size: 12px;
+  gap: 5px;
+}
+.rollTabs,
+.rollFacts {
+  margin-top: 9px;
+}
+.rollTabs button {
+  padding: 4px 9px;
+}
+.rollFacts small {
+  margin: 0;
+}
+.rollParts {
+  margin: 8px 0;
+  gap: 6px;
+}
+.rollParts span {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  border-radius: 6px;
+  background: #ffffff06;
+  padding: 5px 8px;
+  font-size: 12px;
+}
+.rollParts .part-active {
+  color: #86debf;
+  background: #64daaa16;
+}
+.rollParts .part-available {
+  color: #a7d4ff;
+  background: #79b8ff16;
+}
+.rollParts .part-missing {
+  color: #c0c5d4;
+  border: 1px dashed #ffffff24;
+}
+.rollParts small {
+  font-size: 11px;
+  color: inherit;
+  margin: 0;
+  opacity: 0.85;
+}
+.rollTitle {
+  overflow-wrap: anywhere;
+}
+.rollNegative {
+  margin-top: 8px;
+}
+.rollPanel details {
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--faint);
+}
+.rollPanel summary {
+  cursor: pointer;
+}
+.rollPanel code {
+  display: block;
+  margin-top: 5px;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.vaultInspect .gd-comparison {
+  scroll-margin-top: 10px;
+}
+@media (max-width: 1120px) {
+  .rollControls {
+    gap: 5px;
+  }
+  .rollControls button {
+    padding: 5px 7px;
+    gap: 4px;
+  }
+  .rollControls .rollExplain {
+    margin-left: 0;
+  }
+}
+@container (max-width:240px) {
+  .vaultTile .rollBadge {
+    left: 2px;
+    width: 15px;
+    height: 16px;
+  }
+  .vaultTile > span {
+    font-size: 10px;
+    right: 2px;
+    padding: 1px 2px;
+  }
+}
+.rollUpdates {
+  margin: 10px 0 16px;
+  border: 1px solid var(--border);
+  background: var(--bg2);
+  padding: 14px 17px;
+  border-radius: 10px;
+}
+.rollUpdates > small,
+.rollUpdates > div[aria-live] small {
+  margin-top: 6px;
+  user-select: text;
+}
+.rollUpdates .link {
+  font-size: 12px;
+}
+.rollUpdates .rollControls button {
+  font-size: 12px;
+  color: var(--pale);
+}
+.rollParts b {
+  font-size: 11px;
+  font-weight: 500;
+}
+.rollParts span {
+  flex-wrap: wrap;
+}
+.rollMatrix {
+  border-top: 1px solid var(--border);
+  margin-top: 14px;
+  padding-top: 11px;
+  scroll-margin-top: 8px;
+}
+.rollMatrix .rollLine span {
+  color: var(--faint);
+  font-size: 12px;
+  font-weight: normal;
+}
+.rollMatrix .rollLine button {
+  color: var(--pale);
+}
+.rollViewport {
+  margin-top: 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: auto;
+  max-height: min(55vh, 530px);
+  scrollbar-gutter: stable;
+}
+.rollViewport table {
+  text-align: left;
+  width: 100%;
+  font-size: 12px;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.rollViewport th,
+.rollViewport td {
+  vertical-align: top;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+  color: #b8c4db;
+}
+.rollViewport th {
+  background: #191d2b;
+  position: sticky;
+  font-weight: 550;
+}
+.rollViewport thead th {
+  top: 0;
+  z-index: 2;
+}
+.rollViewport th:first-child {
+  left: 0;
+  z-index: 1;
+  white-space: nowrap;
+  width: 100px;
+}
+.rollViewport thead th:first-child {
+  z-index: 3;
+}
+.rollViewport :is(td, th) + :is(td, th) {
+  border-left: 1px solid var(--border);
+  min-width: 152px;
+}
+.rollViewport tr:last-child > td,
+.rollViewport tbody tr:last-child th {
+  border-bottom: 0;
+}
+.rollViewport td b {
+  color: var(--roll, #c6c9d6);
+  font-weight: 500;
+}
+.rollViewport .rollDifference th {
+  box-shadow: inset 2px 0 #b799fc;
+  color: #d8c7fc;
+}
+.rollViewport .rollDifference td {
+  background: #b998ff09;
+}
+.rollViewport td span {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  color: #95c8f9;
+}
+.rollViewport span svg {
+  flex: none;
+}
+.rollViewport td .isActive {
+  color: #93dfc5;
+}
+.rollViewport em {
+  font-size: 10px;
+  font-style: normal;
+  color: #f3ce80;
+  padding: 0 3px;
+  background: #f3ce8012;
+  border-radius: 4px;
+}
+.rollViewport span + span {
+  margin-top: 5px;
+}
+.rollViewport .link {
+  font-size: 12px;
+  text-align: left;
+}
+.rollViewport small {
+  margin-top: 2px;
+  font-size: 11px;
+}

@@ -1,0 +1,406 @@
+.ds {
+  --ds-line: 1px solid var(--border);
+  max-width: 1300px;
+  margin: auto;
+  container-type: inline-size;
+}
+.dsTrust,
+.dsTabs,
+.dsTools,
+.dsActions,
+.dsQuick,
+.dsChecks,
+.dsEnd,
+.dsLimit,
+.dsTags {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.dsTrust {
+  color: #a5dcca;
+  font-size: 13px;
+  gap: 6px;
+}
+.dsTabs {
+  border-bottom: var(--ds-line);
+  margin-bottom: 20px;
+  gap: 20px;
+}
+.dsTabs button {
+  padding: 10px 4px 13px;
+  color: #b0b5cb;
+  border-bottom: 2px solid transparent;
+}
+.dsTabs button[aria-pressed='true'] {
+  border-color: var(--pale);
+  color: var(--pale);
+}
+.ds .panel {
+  padding: clamp(18px, 2.2cqw, 30px);
+  overflow: hidden;
+}
+.ds h2 {
+  font-size: 17px;
+}
+.ds p,
+.dsChecks,
+.dsLimit {
+  font-size: 13px;
+}
+.dsQuick button {
+  color: var(--pale);
+  font-size: 13px;
+}
+.dsGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+  margin: 21px 0 24px;
+}
+.ds label {
+  cursor: pointer;
+}
+.dsGrid label,
+.dsChecks label,
+.dsLimit label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.dsGrid label {
+  padding: 14px 12px;
+  min-height: 52px;
+  border: var(--ds-line);
+  border-radius: 9px;
+  background: #ffffff03;
+  color: #bcc2d4;
+  transition: 0.2s;
+}
+.dsGrid label:hover,
+.dsMatrix button:hover,
+.dsStats button:hover {
+  background: #ffffff08;
+  border-color: #ffffff25;
+}
+.dsGrid label:has(input:checked) {
+  background: #a989ff15;
+  border-color: #bd9fff74;
+  color: #e4daff;
+}
+.ds input[type='checkbox'] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--pale);
+  margin: 0;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.dsChecks {
+  gap: 18px;
+  flex-wrap: wrap;
+  border-top: var(--ds-line);
+  padding: 18px 0;
+}
+.dsChecks label:has(:disabled) {
+  color: var(--faint);
+  cursor: default;
+}
+.dsChecks label {
+  gap: 8px;
+}
+.dsLimit {
+  color: #f2c376;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.dsEnd {
+  justify-content: space-between;
+  padding-top: 16px;
+  border-top: var(--ds-line);
+}
+.dsEnd .primary {
+  min-width: 145px;
+}
+.dsRun progress {
+  accent-color: var(--accent);
+  width: 100%;
+  height: 10px;
+  margin-bottom: 16px;
+}
+.dsRun .split {
+  gap: 10px;
+  margin-bottom: 18px;
+}
+.dsRun p {
+  overflow-wrap: anywhere;
+}
+.dsSpin {
+  animation: dsOrbit 1.5s linear infinite;
+}
+@keyframes dsOrbit {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.dsConfig form {
+  display: grid;
+  gap: 14px;
+  max-width: 780px;
+}
+.dsConfig label {
+  display: grid;
+  grid-template-columns: 195px 1fr;
+  align-items: center;
+  color: #c9cde2;
+  gap: 10px;
+}
+.dsConfig input,
+.ds select,
+.dsTools label {
+  padding: 9px 13px;
+  border: var(--ds-line);
+  border-radius: 8px;
+  background: #0e101c;
+  color: #e4e4ee;
+}
+.dsConfig input:focus,
+.dsTools label:focus-within,
+.ds select:focus {
+  border-color: var(--accent);
+}
+.dsProviderNote {
+  display: grid;
+  gap: 8px;
+  background: #ab91ff0c;
+  border: 1px solid #a88aff2b;
+  border-radius: 10px;
+  padding: 14px 16px;
+}
+.dsProviderNote > div {
+  display: flex;
+  align-items: center;
+  color: var(--pale);
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.dsProviderNote b {
+  margin-right: auto;
+}
+.dsProviderNote [role='status'] {
+  color: #74deb9;
+  font-size: 13px;
+}
+.dsOptional {
+  color: var(--faint);
+  font-size: 13px;
+}
+.dsOptional label {
+  margin-top: 12px;
+}
+.dsActions {
+  flex-wrap: wrap;
+}
+.dsActions {
+  border-top: var(--ds-line);
+  margin-top: 6px;
+  padding-top: 18px;
+}
+.dsStats {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 9px;
+  margin: 18px 0;
+}
+.dsStats button {
+  align-items: flex-start;
+  flex-direction: column;
+  border: var(--ds-line);
+  border-radius: 10px;
+  padding: 12px 16px;
+  background: #080d192e;
+  gap: 5px;
+}
+.dsStats button span {
+  font-size: 13px;
+  color: #bcc2d7;
+}
+.dsStats b {
+  font: 600 26px/1.2 'Segoe UI';
+  font-variant-numeric: tabular-nums;
+}
+.dsStats [aria-pressed='true'] {
+  background: #ba9aff10;
+  border-color: currentColor;
+}
+.ds-all {
+  color: #c3adf4;
+}
+.ds-ready {
+  color: #72e0c1;
+}
+.ds-review {
+  color: #f3c37a;
+}
+.ds-english {
+  color: #86bbfc;
+}
+.ds-known {
+  color: #aab1cd;
+}
+.ds summary {
+  cursor: pointer;
+}
+.dsInfo summary {
+  color: #b4bbd4;
+  font-size: 13px;
+}
+.dsInfo summary:hover,
+.dsQuick button:hover {
+  color: white;
+}
+.dsMatrix {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: 1fr 1fr;
+}
+.dsMatrix button {
+  border: var(--ds-line);
+  padding: 8px 12px;
+  border-radius: 8px;
+  justify-content: space-between;
+  text-align: left;
+}
+.dsMatrix small {
+  margin-top: 4px;
+}
+.dsIssue summary {
+  color: #f2c376;
+  margin-top: 12px;
+}
+.dsIssue svg {
+  vertical-align: middle;
+}
+.dsIssue small {
+  margin: 5px 0 0 14px;
+}
+.dsTools {
+  margin: 16px 0;
+}
+.dsTools label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--faint);
+  flex: 1;
+}
+.dsTools input {
+  width: 100%;
+  color: white;
+}
+.ds .dsRows {
+  padding: 0;
+}
+.dsRows > p {
+  padding: 20px;
+}
+.dsWork + .dsWork {
+  border-top: var(--ds-line);
+}
+.dsWork summary {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 17px 21px;
+}
+.dsWork summary:hover,
+.dsWork[open] {
+  background: #ffffff04;
+}
+.dsWork[open] summary > svg {
+  transform: rotate(90deg);
+}
+.dsWork summary > svg {
+  color: var(--faint);
+  flex-shrink: 0;
+}
+.dsText {
+  flex: 1;
+  min-width: 0;
+}
+.dsText strong {
+  font-weight: 550;
+  overflow-wrap: anywhere;
+  line-height: 1.65;
+}
+.dsText small {
+  margin-top: 4px;
+  overflow-wrap: anywhere;
+}
+.dsType,
+.dsState {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.dsType {
+  border-radius: 10px;
+  background: #0d111c;
+  width: 40px;
+  height: 40px;
+}
+.dsState {
+  font-size: 12px;
+}
+.dsBody {
+  margin: 0 23px 20px 75px;
+  border-top: var(--ds-line);
+  padding-top: 13px;
+  color: #bec5e1;
+  font-size: 13px;
+}
+.dsBody .link {
+  flex-shrink: 0;
+}
+.dsTags {
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.dsTags span {
+  border: var(--ds-line);
+  background: #171823;
+  border-radius: 7px;
+  padding: 6px 10px;
+  color: #d1bfff;
+}
+.dsTags small {
+  margin-top: 3px;
+}
+@container (max-width:860px) {
+  .dsGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .dsStats button {
+    padding: 10px;
+  }
+  .dsWork summary {
+    padding: 14px;
+    gap: 10px;
+  }
+  .dsBody {
+    margin-left: 64px;
+  }
+  .dsChecks {
+    gap: 12px;
+  }
+  .dsChecks label {
+    gap: 6px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dsSpin {
+    animation: none;
+  }
+}

@@ -1,0 +1,371 @@
+.ga {
+  container-type: inline-size;
+}
+
+.ga-head,
+.ga-head span,
+.ga-prompt,
+.ga-caption,
+.ga-part,
+.ga-side h3,
+.ga-ai summary,
+.ga-filters,
+.ga-actions,
+.ga-stages,
+.ga-terms,
+.ga-examples {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.ga-head {
+  margin: 8px 0 20px;
+}
+.ga-head > span,
+.ga-caption small {
+  margin-left: auto;
+  color: var(--faint);
+  font-size: 12px;
+}
+.ga-search {
+  background:
+    radial-gradient(ellipse at right top, #55427780, transparent 62%),
+    linear-gradient(120deg, #242038, #1a1d2d);
+  border: 1px solid #b69fff2b;
+  border-radius: 15px;
+  padding: 22px 24px;
+}
+.ga-prompt {
+  font-weight: 600;
+  color: #e1d8fe;
+  font-size: 16px;
+  margin-bottom: 14px;
+}
+.ga .ga-field {
+  height: 48px;
+  padding: 0 16px;
+  background: #10121e;
+  color: var(--pale);
+}
+.ga .ga-field input:not([hidden]) {
+  height: 100%;
+  font-size: 15px;
+  box-shadow: none;
+}
+.ga-filters,
+.ga-stages,
+.ga-actions,
+.ga-terms,
+.ga-examples {
+  flex-wrap: wrap;
+}
+.ga-examples {
+  margin-top: 14px;
+}
+.ga-examples button,
+.ga-stages button,
+.ga-filters button {
+  padding: 5px 10px;
+  border-radius: 7px;
+  color: #d4cbe8;
+  background: #d3bfff0b;
+  font-size: 12px;
+}
+.ga-examples button:hover,
+.ga-stages button:hover,
+.ga-filters button:hover,
+.ga-filters button[aria-pressed='true'] {
+  background: #ae91ff26;
+  color: #dfcfff;
+}
+.ga-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(224px, 27%);
+  gap: var(--gap);
+  align-items: start;
+  margin-top: 22px;
+}
+.ga-side {
+  grid-area: 1 / 2;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  overflow-wrap: anywhere;
+}
+.ga-side section,
+.ga-ai,
+.ga-list {
+  border: 1px solid var(--border);
+  border-radius: var(--curve);
+  background: var(--bg2);
+  overflow: hidden;
+}
+.ga-side section,
+.ga-ai {
+  padding: 18px;
+}
+.ga-side h3,
+.ga-ai summary {
+  font-size: 14px;
+  font-weight: 600;
+}
+.ga-side h3 svg,
+.ga-side summary svg,
+.ga-info button svg {
+  color: var(--pale);
+}
+.ga-context img {
+  display: block;
+  width: calc(100% + 36px);
+  height: 110px;
+  object-fit: cover;
+  margin: -18px -18px 16px;
+}
+.ga-side p {
+  font-size: 13px;
+  line-height: 1.7;
+}
+.ga-side small,
+.ga-side strong {
+  margin-top: 10px;
+}
+.ga-actions,
+.ga-stages {
+  margin-top: 12px;
+  gap: 6px;
+}
+.ga-side .btn {
+  font-size: 12px;
+  padding: 7px 10px;
+}
+.ga-ai summary {
+  cursor: pointer;
+  list-style: none;
+}
+.ga-ai summary svg:last-child {
+  margin-left: auto;
+}
+.ga-ai[open] summary svg:last-child {
+  transform: rotate(180deg);
+}
+.ga-ai strong {
+  font-size: 13px;
+  color: var(--pale);
+}
+.ga-ai .btn {
+  margin: 12px 5px 0 0;
+}
+.ga-info button {
+  width: 100%;
+  justify-content: flex-start;
+  border-top: 1px solid var(--border);
+  padding: 12px 0;
+  color: #c6cbe0;
+  font-size: 13px;
+}
+.ga-info button:last-child {
+  padding-bottom: 0;
+}
+.ga-info button svg:last-child {
+  margin-left: auto;
+}
+.ga-body {
+  min-width: 0;
+}
+.ga-caption {
+  min-height: 34px;
+  margin-bottom: 9px;
+}
+.ga-terms,
+.ga-filters {
+  font-size: 12px;
+  margin: 0 0 13px;
+  gap: 8px;
+  color: var(--faint);
+}
+.ga-terms span,
+.ga-terms b {
+  color: var(--pale);
+}
+.ga-terms span + span::before {
+  content: '·';
+  margin-right: 8px;
+  color: var(--faint);
+}
+.ga-note {
+  font-size: 13px;
+  color: #ddcca9;
+}
+.ga-result {
+  position: relative;
+  transition: background 0.15s;
+}
+.ga-result + .ga-result {
+  border-top: 1px solid var(--border);
+}
+.ga-result:hover,
+.ga-active {
+  background: #b796ff09;
+}
+.ga-result.ga-active {
+  box-shadow: inset 3px 0 var(--accent);
+}
+.ga-open {
+  text-align: left;
+  justify-content: flex-start;
+  width: 100%;
+  padding: 17px 64px 17px 16px;
+  gap: 15px;
+}
+.ga-kind {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  color: var(--pale);
+  font-size: 11px;
+  flex: 0 0 38px;
+}
+.ga-source {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.ga-source > strong {
+  font-size: 15px;
+  line-height: 1.65;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+.ga-source small,
+.ga-reasons,
+.ga-proof {
+  display: block;
+  font-size: 12px;
+  margin-top: 4px;
+}
+.ga-reasons {
+  color: #b1a6d0;
+}
+.ga-proof {
+  color: #a9e9d6;
+}
+.ga-forward {
+  margin-left: auto;
+  color: var(--faint);
+}
+.ga-tools {
+  position: absolute;
+  right: 10px;
+  top: 9px;
+  display: grid;
+}
+.ga-tools .icon {
+  width: 31px;
+  height: 31px;
+}
+.ga-part {
+  font-size: 13px;
+  text-align: left;
+  color: var(--pale);
+  margin: -5px 52px 16px 69px;
+  overflow-wrap: anywhere;
+}
+.ga-empty {
+  text-align: center;
+  padding: 32px 16px;
+  color: #c3c6d7;
+}
+.ga-empty strong {
+  margin-top: 10px;
+}
+.ga-more {
+  margin: 13px 10px 0 0;
+}
+
+@container (max-width:700px) {
+  .ga-layout {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    margin-top: 12px;
+    gap: 0;
+  }
+  .ga-side {
+    gap: 10px;
+  }
+  .ga-side section,
+  .ga-ai {
+    padding: 12px;
+    margin-bottom: 8px;
+  }
+  .ga-side .ga-info {
+    display: none;
+  }
+  .ga-context img {
+    display: none;
+  }
+  .ga-side strong,
+  .ga-side small,
+  .ga-actions,
+  .ga-stages {
+    margin-top: 6px;
+  }
+  .ga-side .btn {
+    padding: 5px 8px;
+  }
+  .ga-side h3,
+  .ga-ai summary {
+    font-size: 13px;
+  }
+  .ga-head {
+    margin: 4px 0 9px;
+  }
+  .ga-search {
+    padding: 12px;
+  }
+  .ga .ga-field {
+    height: 40px;
+    padding: 0 10px;
+  }
+  .ga .ga-field input:not([hidden]) {
+    font-size: 14px;
+  }
+  .ga-examples {
+    margin-top: 8px;
+    gap: 5px;
+  }
+  .ga-examples button,
+  .ga-stages button {
+    padding: 5px 7px;
+  }
+  .ga-caption {
+    min-height: 28px;
+    margin-bottom: 7px;
+  }
+  .ga-open {
+    padding: 13px 41px 13px 8px;
+    gap: 5px;
+  }
+  .ga-forward {
+    display: none;
+  }
+  .ga-tools {
+    right: 4px;
+    top: 5px;
+  }
+  .ga-source > strong {
+    font-size: clamp(14px, var(--read, 15px), 18px);
+    line-height: 1.5;
+  }
+  .ga-part {
+    margin: 0 32px 12px 51px;
+    font-size: 12px;
+  }
+  .ga-terms,
+  .ga-filters {
+    margin-bottom: 9px;
+    gap: 5px;
+  }
+}

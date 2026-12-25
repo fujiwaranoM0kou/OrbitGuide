@@ -66,18 +66,20 @@ def name(obj):
     ).strip()
 
 
-def build(cache):
+def build(cache, *, snapshot=SNAPSHOT, atlas_rows=None, offline=False):
     def read(table, lang="zh-chs"):
         path = cache / f"{lang}_{table}.json"
         if not path.exists():
-            url = f"{CDN}/{lang}/Destiny{table}Definition-{SNAPSHOT}.json"
+            if offline:
+                raise FileNotFoundError(path.name)
+            url = f"{CDN}/{lang}/Destiny{table}Definition-{snapshot}.json"
             with requests.get(url, stream=True, timeout=60) as resp:
                 resp.raise_for_status()
                 with path.with_suffix(".tmp").open("wb") as f:
                     for part in resp.iter_content(262144):
                         f.write(part)
             path.with_suffix(".tmp").replace(path)
-        with path.open(encoding="utf-8") as f:
+        with path.open(encoding="utf-8-sig") as f:
             return json.load(f)
 
     def names(table):
@@ -88,8 +90,13 @@ def build(cache):
     english = read("Activity", "en")
     types = names("ActivityType")
     out = {
-        "snapshot": SNAPSHOT,
+        "snapshot": snapshot,
         "buckets": names("InventoryBucket"),
+        "bucketCounts": {
+            k: v["itemCount"]
+            for k, v in read("InventoryBucket").items()
+            if v.get("enabled") and v.get("itemCount", 0) > 0
+        },
         "stats": names("Stat"),
         "perks": names("SandboxPerk"),
         "milestones": names("Milestone"),
@@ -125,7 +132,11 @@ def build(cache):
     counts = Counter(x[3] for x in out["activities"].values() if x[3])
     print("Exact title guide links", dict(counts))
     assert set(GUIDES.values()) <= set(counts)
-    atlas = json.loads((ROOT / "src/data/atlas.json").read_text("utf-8"))
+    atlas = (
+        atlas_rows
+        if atlas_rows is not None
+        else json.loads((ROOT / "src/data/atlas.json").read_text("utf-8"))
+    )
     by_key = {}
     ids = {r["id"] for r in atlas}
     for r in atlas:

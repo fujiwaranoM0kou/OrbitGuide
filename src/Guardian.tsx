@@ -1,4 +1,4 @@
-import { useDeferredValue, useMemo, useState } from 'react'
+import { useRef, useDeferredValue, useMemo, useState, type ReactNode } from 'react'
 import {
   AlarmClock,
   ArrowDownUp,
@@ -35,7 +35,9 @@ import {
 } from './guardianRules'
 import type { GuardianCharacter, HistoryEntry, OwnedItem, Profile } from './guardianTypes'
 import { Career } from './Career'
+import { RollPanel, rollLabel } from './Rolls'
 import './guardian.css'
+import { TierBadge, WeaponDetail } from './WeaponDetail'
 
 const views = ['物品库', '配装建议', '收藏与进度', '近期活动', '生涯与战报']
 function stamp(date: string) {
@@ -177,7 +179,10 @@ function InventoryPanel({
     compare('')
   }
   const baseRows = useMemo(() => {
+    const level = text.match(/(?:^|\s)(?:t|tier:)([0-5])(?=\s|$)/i)
+    const q = level ? text.replace(level[0], ' ').trim() : text.trim()
     const scope = idx.rows.filter(({ record: r, key }) => {
+      if (level && r.gearTier !== Number(level[1])) return false
       if (!filters.all && r.characterId && r.characterId !== current.id) return false
       if (filters.category && r.category !== filters.category) return false
       if (filters.place && r.location !== filters.place) return false
@@ -190,10 +195,10 @@ function InventoryPanel({
         (Number.isFinite(r.stats[filters.stat]) && r.stats[filters.stat] >= Number(filters.threshold || 0))
       )
     })
-    const rows = text.trim()
+    const rows = q
       ? search(
           scope.map((i) => i.entry),
-          text,
+          q,
           [],
           scope.length,
         ).map((e) => idx.byItem.get(idx.byEntry.get(e)!)!)
@@ -364,6 +369,7 @@ function InventoryPanel({
                   <Icon item={row.entry} />
                   <div className="grow">
                     <strong>
+                      <TierBadge item={r} short />
                       {r.name}
                       {r.quantity > 1 ? ' ×' + r.quantity : ''}
                     </strong>
@@ -406,6 +412,7 @@ function InventoryPanel({
           <div className="gd-panel gd-inspect">
             <Inspection
               key={selected.entry.id}
+              wishlist={profile.wishlist}
               selected={selected}
               twins={twins}
               twin={twin}
@@ -420,7 +427,9 @@ function InventoryPanel({
   )
 }
 
-function Inspection({
+export function Inspection({
+  wishlist,
+  controls,
   selected,
   twins,
   twin,
@@ -428,6 +437,8 @@ function Inspection({
   inventory,
   location,
 }: {
+  controls?: ReactNode
+  wishlist?: Profile['wishlist']
   selected: RowInfo
   twins: RowInfo[]
   twin?: RowInfo
@@ -438,6 +449,8 @@ function Inspection({
   const { open } = useApp()
   const { record: r, ref, tags } = selected
   const b = twin?.record
+  const comparison = useRef<HTMLDetailsElement>(null)
+  const weapon = r.category === '武器'
   const traits = inventory.traits
   const stats = Array.from(new Set([...Object.keys(r.stats), ...Object.keys(b?.stats || {})]))
   const unique = (s: string[]) => Array.from(new Set(s))
@@ -466,100 +479,162 @@ function Inspection({
     </div>
   )
   return (
-    <div className="enter">
-      <div className="gd-head">
-        <Icon item={selected.entry} />
-        <div className="grow">
-          <h3>{r.name}</h3>
-          <small>
-            {[location(r), r.light ? '光等 ' + r.light : '', r.locked ? '已锁定' : '']
-              .filter(Boolean)
-              .join(' · ')}
-          </small>
-        </div>
-        {ref && <Favorite item={ref} />}
-      </div>
-      <div className="gd-sub">{tags.filter((t) => t !== '通用').join(' / ')}</div>
-      {ref && (
-        <button className="link" onClick={() => open(ref)}>
-          查看图鉴 <ArrowUpRight size={14} />
-        </button>
-      )}
-      <EquipmentActions row={r} key={r.instanceId} />
-      {b && (
-        <div className="gd-comparison">
-          <h4>
-            <ArrowDownUp size={15} />
-            同名对比
-          </h4>
-          <select
-            aria-label="对比另一把同名武器"
-            value={twin?.entry.id}
-            onChange={(e) => compare(e.target.value)}
-          >
-            {twins.map((row, i) => (
-              <option key={row.entry.id} value={row.entry.id}>
-                {i + 1} · {location(row.record)} ·{' '}
-                {row.record.light ? '光等 ' + row.record.light : row.record.tier}{' '}
-                {row.record.locked ? ' · 已锁' : ''}
-              </option>
-            ))}
-          </select>
-          {twin && <p>{weaponComparison(selected, twin)}</p>}
-          <small>同名同槽跨角色比较，版本可能不同。紫色标出各自独有的词条。</small>
-        </div>
-      )}
-      {(r.category !== '其他' || r.perks.length > 0) && (
+    <div className={'enter' + (weapon ? ' inspectGear' : '')}>
+      {weapon ? (
+        <WeaponDetail row={selected} location={location(r)} />
+      ) : (
         <>
-          <h4>{b ? '当前词条' : '物品词条'}</h4>
-          {perkList(r, b)}
+          <div className="gd-head">
+            <Icon item={selected.entry} />
+            <div className="grow">
+              <h3>
+                {r.name} <TierBadge item={r} short />
+              </h3>
+              <small>
+                {[location(r), r.light ? '光等 ' + r.light : '', r.locked ? '已锁定' : '']
+                  .filter(Boolean)
+                  .join(' · ')}
+              </small>
+            </div>
+            {ref && <Favorite item={ref} />}
+          </div>
+          <div className="gd-sub">{tags.filter((t) => t !== '通用').join(' / ')}</div>
+          {ref && (
+            <button className="link" onClick={() => open(ref, r.hash)}>
+              查看图鉴 <ArrowUpRight size={14} />
+            </button>
+          )}
         </>
       )}
-      {b && (
-        <>
-          <h4>对比词条</h4>
-          {perkList(b, r)}
-        </>
+      {controls === undefined ? <EquipmentActions row={r} key={r.instanceId} /> : controls}
+      {wishlist && r.roll && (
+        <details className="wdFold wdWishlist">
+          <summary>
+            社区评价{' '}
+            <span>
+              {rollLabel(r.roll)}
+              {r.roll.compareTo ? ' · 重复待比较' : ''}
+            </span>
+          </summary>
+          <RollPanel
+            item={r}
+            info={wishlist}
+            onCompare={() => {
+              const target = twins.find((t) => t.record.instanceId === r.roll?.compareTo)
+              if (target) compare(target.entry.id)
+              if (comparison.current) comparison.current.open = true
+              comparison.current?.scrollIntoView({ block: 'start' })
+            }}
+          />
+        </details>
       )}
-      {stats.length > 0 && (
-        <div className="gd-stats">
-          <h4>物品数值</h4>
+      {b && (
+        <details className="wdFold wdCompare" ref={comparison}>
+          <summary>
+            同名对比 <span>{twins.length} 件可比较</span>
+          </summary>
+          <div className="gd-comparison">
+            <h4>
+              <ArrowDownUp size={15} />
+              同名对比
+            </h4>
+            <select
+              aria-label="对比另一把同名武器"
+              value={twin?.entry.id}
+              onChange={(e) => compare(e.target.value)}
+            >
+              {twins.map((row, i) => (
+                <option key={row.entry.id} value={row.entry.id}>
+                  {i + 1} · {location(row.record)} ·{' '}
+                  {row.record.gearTier != null ? 'T' + row.record.gearTier + ' · ' : ''}
+                  {row.record.light ? '光等 ' + row.record.light : row.record.tier}{' '}
+                  {row.record.locked ? ' · 已锁' : ''}
+                  {wishlist && row.record.roll ? ' · ' + rollLabel(row.record.roll) : ''}
+                </option>
+              ))}
+            </select>
+            {twin && <p>{weaponComparison(selected, twin)}</p>}
+            {wishlist && b.roll && (
+              <small>
+                对比武器 · {r.hash === b.hash ? '同版' : '不同版本'} · {rollLabel(b.roll)}
+              </small>
+            )}
+            <small>紫色标出各自独有的词条。</small>
+          </div>
+          {(r.category !== '其他' || r.perks.length > 0) && (
+            <>
+              <h4>{b ? '当前词条' : '物品词条'}</h4>
+              {perkList(r, b)}
+            </>
+          )}
           {b && (
-            <div className="gd-stat">
-              <small>属性</small>
-              <small>当前</small>
-              <small>对比</small>
-              <small>差值</small>
+            <>
+              <h4>对比词条</h4>
+              {perkList(b, r)}
+            </>
+          )}
+          {stats.length > 0 && (
+            <div className="gd-stats">
+              <h4>物品数值</h4>
+              {b && (
+                <div className="gd-stat">
+                  <small>属性</small>
+                  <small>当前</small>
+                  <small>对比</small>
+                  <small>差值</small>
+                </div>
+              )}
+              {stats.map((name) => {
+                const x = r.stats[name],
+                  y = b?.stats[name]
+                const delta = Number.isFinite(x) && y != null ? x - y : null
+                return (
+                  <div key={name} className="gd-stat">
+                    <span>{name}</span>
+                    <b>{x ?? '—'}</b>
+                    {b && (
+                      <>
+                        <span>{y ?? '—'}</span>
+                        <span className={delta ? 'lit' : ''}>
+                          {delta == null ? '—' : (delta > 0 ? '+' : '') + Number(delta.toFixed(2))}
+                        </span>
+                      </>
+                    )}
+                  </div>
+                )
+              })}
             </div>
           )}
-          {stats.map((name) => {
-            const x = r.stats[name],
-              y = b?.stats[name]
-            const delta = Number.isFinite(x) && y != null ? x - y : null
-            return (
-              <div key={name} className="gd-stat">
-                <span>{name}</span>
-                <b>{x ?? '—'}</b>
-                {b && (
-                  <>
-                    <span>{y ?? '—'}</span>
-                    <span className={delta ? 'lit' : ''}>
-                      {delta == null ? '—' : (delta > 0 ? '+' : '') + Number(delta.toFixed(2))}
-                    </span>
-                  </>
-                )}
-              </div>
-            )
-          })}
-        </div>
+        </details>
+      )}
+      {!weapon && (
+        <>
+          {r.perks.length > 0 && perkList(r)}
+          {Object.keys(r.stats).length > 0 && (
+            <div className="gd-stats">
+              {Object.entries(r.stats).map(([label, v]) => (
+                <div className="gd-stat" key={label}>
+                  <span>{label}</span>
+                  <b>{v}</b>
+                </div>
+              ))}
+            </div>
+          )}
+        </>
       )}
     </div>
   )
 }
 
 function Recommendations({ current, inventory }: { current: GuardianCharacter; inventory: Inventory }) {
-  const { guides, open, nav } = useApp()
-  const choices = availableBuilds(guides, inventory, current.role, current.id)
+  const { guides, open, nav, atlas } = useApp()
+  const [mine, restrict] = useState(false)
+  const ranked = useMemo(
+    () => availableBuilds(guides, inventory, current.role, current.id, atlas),
+    [guides, inventory, current.role, current.id, atlas],
+  )
+  const matched = ranked.filter((v) => v.namedMatch)
+  const choices = mine ? matched : ranked
   const equipped = inventory.rows.filter(
     ({ record: r }) => r.equipped && r.category === '装备' && r.characterId === current.id,
   )
@@ -569,18 +644,26 @@ function Recommendations({ current, inventory }: { current: GuardianCharacter; i
       <div className="gd-caption">
         <div>
           <h2>适合{current.role}的配装</h2>
-          <small>按标题和标签与实际库存的匹配程度排序，仅对照护甲名称和武器元素。</small>
+          <small>对照标题和标签中能识别的异域装备。模组、技能和具体词条请查看原作。</small>
         </div>
         <button className="btn" onClick={() => nav('lab')}>
           <SlidersHorizontal size={15} />
           配装实验室
         </button>
       </div>
+      <div className="chips" style={{ marginBottom: 14 }}>
+        <button className={!mine ? 'active' : ''} aria-pressed={!mine} onClick={() => restrict(false)}>
+          全部配装 · {ranked.length}
+        </button>
+        <button className={mine ? 'active' : ''} aria-pressed={mine} onClick={() => restrict(true)}>
+          已持有所提异域 · {matched.length}
+        </button>
+      </div>
       {choices.length === 0 ? (
-        <Empty>还没有该职业的配装攻略。</Empty>
+        <Empty>{mine ? '暂未匹配到异域装备已备齐的攻略。' : '还没有该职业的配装攻略。'}</Empty>
       ) : (
         <div className="gd-builds">
-          {choices.map(({ guide, pieces, gun, element }) => (
+          {choices.map(({ guide, pieces, missing, gun, element }) => (
             <article key={guide.id} className="gd-panel gd-build">
               <button className="gd-build-art" onClick={() => open(guide)}>
                 <Cover n={art(guide)} />
@@ -592,7 +675,12 @@ function Recommendations({ current, inventory }: { current: GuardianCharacter; i
                 <div className="gd-line">
                   <Layers3 size={16} />
                   <span>
-                    {pieces.length ? '可用护甲 · ' + pieces.join('、') : '标题和标签中未匹配到已持有护甲'}
+                    {pieces.length
+                      ? '已持有 · ' + pieces.join('、')
+                      : missing.length
+                        ? ''
+                        : '标题和标签中未识别到具体异域'}
+                    {!!missing.length && <small>未在本角色与保险库找到 · {missing.join('、')}</small>}
                   </span>
                 </div>
                 {element && (
@@ -600,7 +688,7 @@ function Recommendations({ current, inventory }: { current: GuardianCharacter; i
                     <Gem size={16} />
                     <span>
                       {gun
-                        ? element + '武器 · ' + gun.record.name + '（' + gun.record.location + '）'
+                        ? '同属性武器 · ' + gun.record.name + '（' + gun.record.location + '）'
                         : '本次库存未匹配到' + element + '武器'}
                     </span>
                   </div>
@@ -634,7 +722,12 @@ function Recommendations({ current, inventory }: { current: GuardianCharacter; i
           )}
           <div className="gd-armor-grid">
             {equipped.map(({ ref, entry, record }) => (
-              <button key={entry.id} disabled={!ref} onClick={() => ref && open(ref)} title={record.name}>
+              <button
+                key={entry.id}
+                disabled={!ref}
+                onClick={() => ref && open(ref, record.hash)}
+                title={record.name}
+              >
                 <Icon item={entry} />
                 <div className="grow">
                   <strong>{record.name}</strong>

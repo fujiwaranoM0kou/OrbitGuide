@@ -1,0 +1,301 @@
+.lab {
+  container-type: inline-size;
+  font-variant-numeric: tabular-nums;
+}
+.lab .title .actions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.lab .labPin {
+  color: var(--pale);
+  border-left: 1px solid var(--border);
+}
+.lab .labPin:hover {
+  background: #ffffff0a;
+}
+.labCard,
+.lab .buff,
+.lab .calc {
+  margin: 14px 0;
+  padding: 17px 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--curve);
+  background: var(--bg2);
+}
+.labCard h3,
+.lab .buff h3 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 15px;
+}
+.labCard h3 svg,
+.labCard summary,
+.lab .buff h3 small,
+.labFormula span:first-child {
+  color: var(--pale);
+}
+.labCard p,
+.damageLab p {
+  font-size: 13px;
+  line-height: 1.7;
+  margin: 9px 0 3px;
+}
+.labCard summary {
+  cursor: pointer;
+  font-size: 13px;
+}
+.labCard details {
+  margin-top: 13px;
+}
+.lab .calc {
+  gap: 14px 24px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin: 0;
+  background: linear-gradient(106deg, #1d1a30, var(--bg2) 62%);
+}
+.lab .calc label {
+  margin: 0;
+  min-width: 135px;
+  max-width: 195px;
+}
+.lab .calc b {
+  font-size: 19px;
+  line-height: 1.9;
+}
+.lab .calc h1 {
+  font-size: 26px;
+  color: #ebe3ff;
+}
+.labFormula,
+.labPerk,
+.labInfinite,
+.lab .buff label {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 13px;
+}
+.labFormula {
+  margin-top: 9px;
+  justify-content: space-between;
+  font-size: 12px;
+  color: #b9c2db;
+}
+.labBuffs {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 12px;
+}
+.lab .buff {
+  margin: 0;
+  min-width: 0;
+  padding: 15px 17px;
+}
+.lab .buff h3 {
+  justify-content: space-between;
+}
+.lab .buff h3 small {
+  font-size: 14px;
+}
+.lab .buff .workrow {
+  gap: 7px;
+}
+.lab .buff .btn {
+  padding: 6px 10px;
+  gap: 5px;
+}
+.lab .buff .selected {
+  background: #b597ff22;
+  color: #d9c6ff;
+  border-color: #ba9cff61;
+}
+.lab .buff .labStatus {
+  font-size: 11px;
+  color: #f6cb91;
+}
+.lab .buff input:not([hidden]) {
+  width: 72px;
+  padding: 6px 7px;
+  margin: 0;
+}
+.lab .buff p {
+  font-size: 12px;
+  color: #a2aac2;
+}
+.lab .buff:last-child {
+  grid-column: 1 / -1;
+}
+.labPerk {
+  margin-top: 10px;
+}
+.labPerk small {
+  color: #bcbfd6;
+}
+.labPerk .warn {
+  color: #f6be7c;
+}
+.labNumbers,
+.labGoals,
+.labTrigger,
+.labReport {
+  display: grid;
+  gap: 12px;
+  margin-top: 14px;
+}
+.labNumbers,
+.labGoals,
+.labReport {
+  grid-template-columns: repeat(auto-fit, minmax(122px, 1fr));
+}
+.lab .labCard input[type='number'],
+.lab .labCard select,
+.labPerk select {
+  width: 100%;
+  margin-top: 6px;
+  font-size: 13px;
+  padding: 8px 9px;
+}
+.lab .labCard .split select,
+.labPerk select {
+  margin: 0;
+  width: auto;
+  max-width: 100%;
+}
+.labCard label {
+  display: block;
+  font-size: 13px;
+  color: #c5cbdf;
+}
+.labCard .labInfinite {
+  display: flex;
+  align-self: end;
+  min-height: 38px;
+  cursor: pointer;
+}
+.labCard input[type='checkbox'] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--accent);
+}
+.labMeter {
+  height: 4px;
+  background: #343749;
+  margin: 8px 0;
+  border-radius: 5px;
+}
+.labMeter i {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  border-radius: inherit;
+}
+.labMeter.done i {
+  background: #77dec1;
+}
+.labTrigger {
+  align-items: center;
+  grid-template-columns: minmax(146px, 1.3fr) minmax(156px, 1fr) repeat(3, minmax(90px, 1fr)) auto auto;
+  border-top: 1px solid var(--border);
+  padding-top: 14px;
+}
+.labTrigger > div {
+  min-width: 0;
+}
+.labTrigger > button {
+  white-space: nowrap;
+  align-self: end;
+  margin-bottom: 4px;
+  justify-self: start;
+}
+.labTrigger .labWide {
+  grid-column: 1 / -1;
+}
+.labGraph {
+  height: 135px;
+  position: relative;
+  margin: 21px 5px 6px;
+  cursor: crosshair;
+  border-bottom: 1px solid var(--border);
+  background: linear-gradient(180deg, #ffffff12 1px, transparent 1px) 0 0/100% 25%;
+}
+.labGraph svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.labGraphFill {
+  fill: #bb9bff19;
+}
+.labGraphLine {
+  stroke: #c6aaff;
+  stroke-width: 2;
+  fill: none;
+}
+.labMarker,
+.labGraph i {
+  position: absolute;
+  background: #79e9cb;
+}
+.labMarker {
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  opacity: 0.7;
+}
+.labGraph i {
+  width: 10px;
+  height: 10px;
+  transform: translate(-50%, 50%);
+  border-radius: 50%;
+}
+.lab .labChart input[type='range'] {
+  width: 100%;
+  cursor: pointer;
+  padding: 0;
+  margin: 6px 0;
+  accent-color: var(--accent);
+}
+.labCompare table {
+  width: 100%;
+  margin-top: 15px;
+  border-collapse: collapse;
+  text-align: left;
+  table-layout: fixed;
+}
+.labCompare th,
+.labCompare td {
+  font-size: 13px;
+  padding: 9px 6px;
+  border-top: 1px solid var(--border);
+  overflow-wrap: anywhere;
+}
+.labCompare thead th,
+.labCompare th[colspan] {
+  color: var(--pale);
+  background: #b597ff0b;
+}
+.labHigher {
+  color: #80e1bd;
+}
+@container (max-width: 875px) {
+  .labBuffs {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .labTrigger {
+    grid-template-columns: repeat(auto-fit, minmax(138px, 1fr));
+  }
+  .lab .title {
+    flex-wrap: wrap;
+  }
+  .lab .sheet {
+    overflow-x: auto;
+  }
+  .lab .sheet > div {
+    min-width: 590px;
+  }
+}

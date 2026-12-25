@@ -193,7 +193,7 @@ nav {
   overflow: auto;
 }
 nav button {
-  height: 46px;
+  height: clamp(34px, calc((100vh - 314px) / 15), 46px);
   justify-content: flex-start;
   width: 100%;
   gap: 15px;
@@ -1381,10 +1381,13 @@ textarea,
     height: 78px;
   }
   nav button {
-    height: 39px;
+    height: clamp(29px, calc((100vh - 188px) / 15), 39px);
+  }
+  nav {
+    gap: 1px;
   }
   .divider {
-    margin: 10px;
+    margin: 4px 10px;
   }
   .hot {
     padding: 10px;

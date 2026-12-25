@@ -4,3 +4,6 @@
 *.png binary
 *.gz binary
 *.ico binary
+*.zip binary
+# Keep the original wishlist byte-for-byte for the upstream digest check.
+public/aegis/endgame.txt -text whitespace=-blank-at-eof

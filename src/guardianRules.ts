@@ -33,7 +33,12 @@ export function inventoryIndex(items: OwnedItem[], atlas: Item[]) {
     const entry: Item = {
       title: record.name,
       id: 'inv-' + (record.instanceId || 'stack-' + i),
-      aliases: [...(ref?.aliases || []), ...names, ...Object.keys(record.stats)],
+      aliases: [
+        ...(ref?.aliases || []),
+        ...names,
+        ...Object.keys(record.stats),
+        ...(record.gearTier == null ? [] : ['T' + record.gearTier]),
+      ],
       tags: [...tags, record.location, ...(record.locked ? ['已锁定'] : [])],
       summary: names.join(' '),
       category: record.category,
@@ -67,22 +72,54 @@ export function weaponComparison(a: RowInfo, b: RowInfo) {
   const count = a.record.perks.filter((p) => b.record.perks.includes(p)).length
   return '可见词条中有 ' + count + ' 个同名项。下方仅对比本次返回的属性。'
 }
-export function availableBuilds(guides: Item[], inventory: Inventory, role: string, characterId: string) {
+export function availableBuilds(
+  guides: Item[],
+  inventory: Inventory,
+  role: string,
+  characterId: string,
+  atlas: Item[],
+) {
   const usable = inventory.rows.filter(
     ({ record: r }) =>
       r.location !== '邮政' &&
       (!r.characterId || r.characterId === characterId) &&
       (!r.role || r.role === '通用' || r.role === role),
   )
+  const catalogue = atlas.filter(
+    (i) =>
+      i.tags.includes('异域') &&
+      (i.category === '武器' ||
+        (i.category === '装备' && (i.tags.includes(role) || i.tags.includes('通用')))),
+  )
+  // A matching damage type alone cannot establish ownership of the gear named in a guide.
+  const aliases = new Map<string, Item | null>()
+  for (const i of catalogue)
+    for (const name of [i.title, ...(i.aliases || [])]) {
+      const key = norm(name)
+      if (key.length >= 2) aliases.set(key, aliases.has(key) && aliases.get(key) !== i ? null : i)
+    }
+  const owned = new Set(
+    usable
+      .filter((v) => v.tags.includes('异域'))
+      .flatMap((v) => [v.ref?.id || v.record.atlasId, v.record.category + '-' + norm(v.record.name)]),
+  )
   return guides
-    .filter((i) => i.kind === 'build' && i.category === role)
+    .filter(
+      (i) => i.kind === 'build' && (i.category === role || (i.category === '配装' && i.tags.includes(role))),
+    )
     .map((guide) => {
-      const text = [guide.title, ...guide.tags].join(' ')
-      const relevant = usable.filter(
-        ({ record: r, tags }) =>
-          r.category === '装备' && tags.includes('异域') && !!r.name && text.includes(r.name),
-      )
-      const pieces = Array.from(new Set(relevant.map((r) => r.record.name)))
+      const title = norm(guide.title)
+      const labels = new Set(guide.tags.map(norm))
+      const mentioned = new Set<Item>()
+      for (const [key, item] of aliases)
+        if (item && (labels.has(key) || (key.length >= 3 && title.includes(key)))) mentioned.add(item)
+      const pieces: string[] = [],
+        missing: string[] = []
+      for (const item of mentioned)
+        (owned.has(item.id) || owned.has(item.category + '-' + norm(item.title)) ? pieces : missing).push(
+          item.title,
+        )
+      const namedMatch = !!pieces.length && !missing.length
       const element = guide.tags.find((t) => ['电弧', '烈日', '虚空', '冰影', '缚丝', '棱镜'].includes(t))
       const matching = usable.filter(
         ({ record: r, tags }) => r.category === '武器' && element && tags.includes(element),
@@ -94,9 +131,11 @@ export function availableBuilds(guides: Item[], inventory: Inventory, role: stri
       return {
         guide,
         pieces,
+        missing,
+        namedMatch,
         element,
         gun,
-        score: (pieces.length ? 4 : 0) + (gun ? 1 : 0) + (gun?.record.equipped ? 1 : 0),
+        score: (namedMatch ? 8 : pieces.length ? 4 : 0) + (gun ? 1 : 0) + (gun?.record.equipped ? 1 : 0),
       }
     })
     .sort((a, b) => b.score - a.score)

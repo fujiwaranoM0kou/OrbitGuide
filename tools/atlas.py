@@ -16,16 +16,22 @@ import tempfile
 
 import requests
 
+if __package__:
+    from .perk_data import build_pools, verify_pools
+else:
+    from perk_data import build_pools, verify_pools
+
 def enemies():
     return json.loads(Path(__file__).with_name("enemies.json").read_bytes())
 
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "src/data/atlas.json"
+POOLS = OUT.with_name("perk-pools.json")
 VERSION = "e677f6ea-2a1e-48d4-a8c8-700a39a62585"
 HOST = "https://www.bungie.net"
 COMPONENTS = {
-    "zh-chs": "InventoryItem", "en": "InventoryItem", "SandboxPerk": "SandboxPerk",
+    "zh-chs": "InventoryItem", "en": "InventoryItem", "SandboxPerk": "SandboxPerk", "PlugSet": "PlugSet",
     "Collectible": "Collectible", "DamageType": "DamageType", "Stat": "Stat",
     "InventoryBucket": "InventoryBucket", "EquipableItemSet": "EquipableItemSet",
 }
@@ -275,9 +281,6 @@ def build(cache: Path):
                     summary = "棱镜分支专用的异域职业物品，效果取决于实际掉落的两条异域特性。"
                     tags.append("棱镜")
                     extra.clear()
-                    for p in plugs:
-                        if name(p).endswith("之灵") and info(p):
-                            details.append(detail("示例 · " + name(p), info(p)))
                 elif title in ("永劫安泰", "永劫雨燕", "永劫灵魂"):
                     summary = "可切换永劫学派模组。与队友分配学派，按需要选择弹药补给或其他支援。"
                     for p in db.values():
@@ -373,7 +376,8 @@ def build(cache: Path):
     groups = {}
     for row in sorted(dataset.values(), key=order):
         groups.setdefault(row["category"], []).append(row)
-    return groups["武器"] + groups["装备"] + groups["技能"] + enemies() + groups["模组"] + groups["词条"]
+    rows = groups["武器"] + groups["装备"] + groups["技能"] + enemies() + groups["模组"] + groups["词条"]
+    return rows, build_pools(rows, db, read("PlugSet"), damage, HERO, name, description)
 
 
 def verify(rows):
@@ -416,7 +420,9 @@ def main():
     parser.add_argument("--verify", action="store_true", help="Only test the generated local file")
     args = parser.parse_args()
     if args.verify:
-        verify(json.loads(OUT.read_text("utf-8")))
+        rows = json.loads(OUT.read_text("utf-8"))
+        verify(rows)
+        verify_pools(rows, json.loads(POOLS.read_text("utf-8")))
         return
     if args.cache and args.latest:
         parser.error("--latest requires an isolated snapshot. Omit --cache.")
@@ -424,12 +430,16 @@ def main():
         cache = args.cache or Path(work)
         cache.mkdir(exist_ok=True, parents=True)
         get_files(cache, args.latest)
-        rows = build(cache)
+        rows, pools = build(cache)
         verify(rows)
-        staged = Path(work) / "atlas.json"
-        staged.write_text(json.dumps(rows, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-        print("Writing", OUT, staged.stat().st_size, "bytes")
-        staged.replace(OUT)
+        staged = Path(work) / POOLS.name
+        staged.write_text(json.dumps(pools, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        verify_pools(rows, json.loads(staged.read_text("utf-8")))
+        (Path(work) / OUT.name).write_text(json.dumps(rows, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        for path in (OUT, POOLS):
+            staged = Path(work) / path.name
+            print("Writing", path, staged.stat().st_size, "bytes")
+            staged.replace(path)
 
 
 if __name__ == "__main__":

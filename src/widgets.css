@@ -1,0 +1,193 @@
+.diagram .mechanicsMap {
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+  object-fit: contain;
+}
+.hudFrame.diagram {
+  border-color: #f9d090;
+  background: #0e1421;
+}
+.diagram article {
+  padding: 9px 10px;
+  justify-content: flex-start;
+}
+.diagram header {
+  font-size: 13px;
+  color: #f9d090;
+}
+.diagram p {
+  margin: auto 12px;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  overflow: hidden;
+  user-select: none;
+  color: #f9faff;
+  font:
+    14px 'Microsoft YaHei UI',
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+button {
+  font: inherit;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  cursor: pointer;
+  color: inherit;
+  background: #ffffff0d;
+  border: 0;
+  border-radius: 3px;
+  padding: 3px 6px;
+}
+button:hover:not(:disabled) {
+  background: #ffffff24;
+}
+.hudFrame {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: inset 0 0 0 1px #abbeea42;
+  background: linear-gradient(118deg, #202638, #101622 72%);
+  border-left: 3px solid #c7b1ff;
+}
+.hudFrame.route {
+  border-color: #83ded3;
+  background: linear-gradient(100deg, #1b313a, #111b28 77%);
+}
+article {
+  padding: 13px 16px 11px;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px;
+}
+header,
+footer,
+.design,
+.segments,
+small {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+header {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+header > span,
+footer > span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+header > svg {
+  color: #8ceade;
+  flex: none;
+}
+small {
+  color: #b2e6de;
+  font-size: 11px;
+  font-weight: 500;
+  margin-left: auto;
+  white-space: nowrap;
+  gap: 4px;
+}
+.step small {
+  color: #cebaff;
+  font-size: 14px;
+}
+p {
+  font-size: 14px;
+  line-height: 1.55;
+  color: #d8dfed;
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin: 0;
+  white-space: pre-line;
+}
+.cue {
+  color: #f4dc9b;
+}
+.segments {
+  gap: 4px;
+}
+.segments button {
+  flex: 1;
+  height: 24px;
+  font-size: 12px;
+  background: #a4bbd51a;
+  border-bottom: 2px solid #8d9caf45;
+  color: #c1d3e3;
+}
+.segments button {
+  min-width: 0;
+  padding: 0 2px;
+}
+.segments .page {
+  flex: 0 0 20px;
+}
+.segments .page:disabled {
+  opacity: 0.35;
+}
+.segments button[aria-current] {
+  background: #34605f;
+  border-bottom-color: #98ffea;
+  color: #fff;
+}
+footer {
+  font-size: 11px;
+  color: #a7b5ca;
+  justify-content: space-between;
+}
+.step footer {
+  justify-content: flex-start;
+  color: #c1bae3;
+}
+.design {
+  font-size: 11px;
+  height: 40px;
+  flex: none;
+  padding: 4px;
+  gap: 2px;
+  color: #e8e7f9;
+  background: #302949;
+}
+.design span {
+  flex: 1;
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  cursor: move;
+  height: 100%;
+  padding-left: 5px;
+  white-space: nowrap;
+}
+.design span svg {
+  pointer-events: none;
+}
+.finish {
+  color: #79f8de;
+}
+.disabled article {
+  opacity: 0.33;
+}
+@media (max-width: 310px) {
+  .design button {
+    padding: 3px;
+  }
+  .design span svg {
+    display: none;
+  }
+}

@@ -1,0 +1,46 @@
+.activity-scope {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  margin: 8px 0;
+  max-width: 100%;
+}
+.activity-scope button {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 7px;
+  padding: 6px 10px;
+  gap: 6px;
+  min-width: 0;
+  color: var(--faint);
+  font-size: 12px;
+  line-height: 1.5;
+  border: 1px solid var(--border);
+}
+.activity-scope button:last-child,
+.activity-scope svg {
+  flex: none;
+}
+.activity-scope span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.activity-scope button:hover,
+.activity-scope [aria-pressed='true'] {
+  color: var(--pale);
+  border-color: #ac95ff66;
+  background: #a58fff1f;
+}
+.activity-scope button:focus-visible {
+  outline: 2px solid var(--accent);
+}
+.minihead .follow-location {
+  color: #c0b1ff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+  font-size: 12px;
+  max-width: 150px;
+}

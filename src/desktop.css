@@ -1,0 +1,134 @@
+.svc {
+  max-width: 1200px;
+  margin-inline: auto;
+}
+.svc .panel {
+  padding: 24px 28px;
+  margin: 14px 0;
+}
+.svc .panel h2 {
+  margin: 0 0 12px;
+}
+.svc .panel p,
+.svc-row small,
+.svc-event span,
+.svc .panel small {
+  color: var(--faint);
+  line-height: 1.65;
+}
+.svc .actions {
+  display: flex;
+  flex-wrap: wrap;
+  margin-block: 15px;
+}
+.svc-tabs {
+  display: flex;
+  overflow: auto;
+  gap: 16px;
+  border-bottom: 1px solid var(--border);
+}
+.svc-tabs button {
+  white-space: nowrap;
+  flex: none;
+  padding: 13px 4px;
+  border-bottom: 2px solid transparent;
+  color: var(--faint);
+}
+.svc-tabs button.sel,
+.svc-tabs button:hover {
+  color: var(--pale);
+  border-color: var(--accent);
+}
+.svc-row,
+.svc-event {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  border-bottom: 1px solid var(--border);
+  padding-block: 16px;
+  width: 100%;
+  justify-content: space-between;
+  line-height: 1.6;
+  text-align: left;
+}
+.svc-row span,
+.svc-event time {
+  margin-left: auto;
+  font-size: 13px;
+  color: #b7bed4;
+  font-variant-numeric: tabular-nums;
+}
+.svc-row small {
+  display: block;
+  margin-top: 3px;
+}
+.svc-row select {
+  max-width: 70%;
+}
+.svc-row .toggle {
+  flex-shrink: 0;
+}
+button.svc-row:hover,
+.peridot {
+  color: #8be2cd;
+}
+.svc-row:last-child {
+  border-bottom: 0;
+}
+.svc-event {
+  display: grid;
+  grid-template-columns: 136px 96px 1fr;
+}
+.svc-event time {
+  margin: 0;
+}
+.svc-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin: 0 0 18px;
+}
+.svc-metrics article {
+  border-radius: var(--curve);
+  border: 1px solid var(--border);
+  padding: 17px;
+  background: linear-gradient(140deg, #212534, #161924);
+}
+.svc-metrics small {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #bfc6d9;
+}
+.svc-metrics article svg,
+.auth-state {
+  color: var(--pale);
+}
+.svc-metrics article strong {
+  display: block;
+  font-size: clamp(16px, 1.5vw, 22px);
+  margin-top: 9px;
+  font-variant-numeric: tabular-nums;
+}
+.svc-metrics article:first-child {
+  background: linear-gradient(120deg, #133a3b, #162526);
+  color: #97f0df;
+}
+.orbit-identities .option {
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.orbit-identities .option strong {
+  margin: 0;
+}
+@media (max-width: 1020px) {
+  .svc-metrics {
+    grid-template-columns: 1fr 1fr;
+  }
+  .svc-tabs {
+    gap: 10px;
+  }
+  .svc .panel {
+    padding: 18px;
+  }
+}

@@ -7,7 +7,14 @@ from ctypes import wintypes
 import win32api
 
 DEFAULT = dict(
-    toggle="Alt+G", search="Alt+Q", lock="Alt+L", prev="Alt+PageUp", next="Alt+PageDown"
+    widgets="Alt+H",
+    hudEdit="Ctrl+Alt+H",
+    assistant="Alt+J",
+    toggle="Alt+G",
+    search="Alt+Q",
+    lock="Alt+L",
+    prev="Alt+PageUp",
+    next="Alt+PageDown",
 )
 MOD = dict(Alt=1, Ctrl=2, Shift=4)
 VK = dict(PageUp=33, PageDown=34, Home=36, End=35, Left=37, Up=38, Right=39, Down=40)

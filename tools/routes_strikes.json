@@ -1,0 +1,102 @@
+{
+  "sections": {
+    "activity-286562305": {
+      "objective-8": {
+        "section": {
+          "url": "https://www.youtube.com/watch?v=nQnIEfJpXu8&t=575s",
+          "title": "Tanks",
+          "site": "YouTube",
+          "language": "英文"
+        }
+      },
+      "objective-14": {
+        "section": {
+          "url": "https://www.youtube.com/watch?v=nQnIEfJpXu8&t=870s",
+          "title": "Protect Ghost",
+          "site": "YouTube",
+          "language": "英文"
+        }
+      }
+    },
+    "lightblade": {
+      "objective-6": {
+        "section": {
+          "url": "https://thepsychdr.com/destiny/nightfalls/lightblade#:~:text=Fight%20the%20Lucent%20Hive%20off%20the%20boat",
+          "title": "Defend the Ferry",
+          "site": "ThePsychDr",
+          "language": "英文"
+        }
+      }
+    },
+    "activity-442671778": {
+      "objective-3": {
+        "section": {
+          "url": "https://www.youtube.com/watch?v=5ukj38-eN7s&t=195s",
+          "title": "Free Caiatl's Psion",
+          "site": "YouTube",
+          "language": "英文"
+        }
+      },
+      "objective-5": {
+        "section": {
+          "url": "https://www.keengamer.com/articles/guides/destiny-2-season-20-grandmaster-nightfall-guide/#:~:text=The%20real%20trouble%20begins%20when%20you%20make%20it%20to%20the%20bridge",
+          "title": "Board Bracus Zahn’s Carrier",
+          "site": "KeenGamer",
+          "language": "英文"
+        }
+      }
+    },
+    "activity-3777220691": {
+      "objective-0": {
+        "section": {
+          "url": "https://progametalk.com/destiny-2/fallen-saber-strike/#:~:text=Reach%20Distress%20Coordinates",
+          "title": "Reach Distress Coordinates",
+          "site": "ProGameTalk",
+          "language": "英文"
+        }
+      },
+      "objective-7": {
+        "section": {
+          "url": "https://progametalk.com/destiny-2/fallen-saber-strike/#:~:text=Deactivate%20The%20Arc%20Streams",
+          "title": "Deactivate The Arc Streams",
+          "site": "ProGameTalk",
+          "language": "英文"
+        }
+      }
+    },
+    "activity-661855681": {
+      "objective-1": {
+        "section": {
+          "url": "https://www.keengamer.com/articles/guides/destiny-2-season-20-grandmaster-nightfall-guide/#:~:text=You%20need%20to%20escort%20the%20payload",
+          "title": "Escort the Payload",
+          "site": "KeenGamer",
+          "language": "英文"
+        }
+      }
+    },
+    "activity-346345236": {
+      "objective-2": {
+        "section": {
+          "url": "https://thepsychdr.com/destiny/nightfalls/the-scarlet-keep#:~:text=Deposit%20both%20charges%20on%20the%20pedestals",
+          "title": "Break the two spells to lower the bridge",
+          "site": "ThePsychDr",
+          "language": "英文"
+        }
+      }
+    },
+    "activity-871133489": {
+      "objective-6": {
+        "section": {
+          "url": "https://www.destructoid.com/how-to-complete-liminality-in-destiny-2-the-final-shape/#:~:text=Activate%20the%20Ahamkara%20Skulls%20with%20Taken%20Energy",
+          "title": "Activate the Ahamkara Skulls with Taken Energy",
+          "site": "Destructoid",
+          "language": "英文"
+        }
+      }
+    }
+  },
+  "chapters": {},
+  "add": {},
+  "refs": {},
+  "extra": []
+}

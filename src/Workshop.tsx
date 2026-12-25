@@ -1,9 +1,15 @@
 import { useState, useMemo, useEffect, useContext } from 'react'
-import { Plus, Save, X, Trash2, Check, ArrowRight } from 'lucide-react'
+import { Plus, Save, X, Trash2, Check, Copy, Scale } from 'lucide-react'
 import { useApp, Title, LinkBtn, Icon, Empty } from './ui'
 import { type Plan, type Item, search } from './core'
 import { Connection } from './Account'
 import { armor, weapons, stats, fromInventory } from './ownedPlan'
+import { emptyMods, simulate, type LabPlan } from './labEngine'
+import { DamageLab } from './DamageLab'
+import { CycleLab } from './CycleLab'
+import { ArmorRecommendation } from './ArmorRecommendation'
+import { ArmorGoals, PlanCompare } from './PlanCompare'
+import './workshop.css'
 const classes = ['猎人', '术士', '泰坦']
 const elements = ['烈日', '虚空', '电弧', '冰影', '缚丝', '棱镜']
 const skills = [
@@ -21,13 +27,7 @@ const skills = [
   '碎片 5',
   '碎片 6',
 ]
-const buffs = [
-  ['全局武器增益', '焕光 20%', '光焰之井 25%', '自定'],
-  ['目标减益', '削弱 15%', '牵引器火炮 30%', '自定'],
-  ['武器激涌', '一层 10%', '二层 17%', '三层 22%', '四层 25%', '自定'],
-  ['独立乘区', '武器特性', '活动修正'],
-]
-function fresh(): Plan {
+function fresh(): LabPlan {
   return {
     id: crypto.randomUUID(),
     name: '我的配装',
@@ -36,26 +36,23 @@ function fresh(): Plan {
     picks: {},
     stats: armor.map(() => stats.map(() => 0)),
     base: 0,
-    mods: buffs.map((g) => g.slice(1).map(() => 0)),
+    mods: emptyMods(),
     note: '',
   }
 }
 export function result(p: Plan) {
-  const bonus = p.mods.map((g, i) =>
-    i === 3 ? g.reduce((n, x) => n * (1 + x / 100), 1) : 1 + Math.max(...g) / 100,
-  )
-  const mult = bonus.reduce((a, b) => a * b, 1)
-  return { bonus, mult, hit: Math.round(p.base * mult) }
+  const { bonus, mult, hit } = simulate(p)
+  return { bonus, mult, hit }
 }
 export function Workshop() {
   const { atlas, save, data, toast } = useApp()
-  const [p, update] = useState<Plan>(() => data.plans[0] || fresh())
+  const [p, update] = useState<LabPlan>(() => data.plans[0] || fresh())
+  const [comparison, compare] = useState<LabPlan>()
   const [slot, pick] = useState(''),
     [q, text] = useState('')
   const [del, confirm] = useState(false)
   const [tab, setTab] = useState('装备与技能')
-  const { bonus, mult, hit } = result(p)
-  const patch = (changes: Partial<Plan>) => {
+  const patch = (changes: Partial<LabPlan>) => {
     update({ ...p, ...changes })
     confirm(false)
   }
@@ -169,7 +166,7 @@ export function Workshop() {
   }, [])
   return (
     <div className="lab">
-      <Title page="lab" description="挑选装备、汇总护甲属性，估算普通 PvE 目标的单次武器伤害。">
+      <Title page="lab" description="从库存搭配护甲，用实测伤害比较单武器和多武器技能循环。">
         <div className="actions">
           <button
             className="btn"
@@ -180,6 +177,17 @@ export function Workshop() {
           >
             <Plus size={16} />
             新方案
+          </button>
+          <button
+            className="btn"
+            onClick={() => {
+              compare(p)
+              patch({ id: crypto.randomUUID(), name: p.name.slice(0, 35) + ' · 副本' })
+              toast('已将原草稿设为对照。编辑副本后点击保存即可另存。')
+            }}
+          >
+            <Copy size={15} />
+            复制方案
           </button>
           <button className="primary" onClick={store}>
             <Save size={15} />
@@ -295,11 +303,21 @@ export function Workshop() {
         </section>
       )}
       <div className="chips">
-        {['装备与技能', '护甲属性', '增益模拟'].map((n) => (
+        {['装备与技能', '护甲属性', '增益模拟', '输出时间轴', '输出循环', '方案对比'].map((n) => (
           <button key={n} className={n === tab ? 'active' : ''} onClick={() => setTab(n)}>
             {n}
           </button>
         ))}
+        <button
+          className="labPin"
+          onClick={() => {
+            compare(p)
+            toast('已锁定当前草稿，可以继续调整并在方案对比中查看差异。')
+          }}
+        >
+          <Scale size={15} />
+          设为对照
+        </button>
       </div>
       <div className="enter" key={tab}>
         {tab === '装备与技能' ? (
@@ -368,81 +386,33 @@ export function Workshop() {
                 })}
               </div>
             </div>
+            <ArmorGoals p={p} patch={patch} />
+            {profile && role === p.role && (
+              <ArmorRecommendation
+                key={JSON.stringify([p.id, p.goals, p.element, profile.characterId])}
+                profile={profile}
+                p={p}
+                patch={patch}
+                lookup={lookup}
+              />
+            )}
             <LinkBtn url="https://help.bungie.net/hc/en-us/articles/47117806971796--12-Creating-a-Good-Build">
               Bungie 配装指南
             </LinkBtn>
           </>
+        ) : tab === '输出循环' ? (
+          <CycleLab key={p.id} p={p} patch={patch} lookup={lookup} />
+        ) : tab === '方案对比' ? (
+          <PlanCompare p={p} reference={comparison} choose={compare} plans={data.plans} lookup={lookup} />
         ) : (
-          <>
-            <div className="calc">
-              <label>
-                基础单发伤害
-                <input
-                  aria-label="基础单发伤害"
-                  type="number"
-                  min={0}
-                  value={p.base || ''}
-                  onChange={(e) => patch({ base: Math.max(0, Math.min(1e9, Number(e.target.value))) })}
-                />
-              </label>
-              <ArrowRight />
-              <div>
-                <small>预计单发伤害</small>
-                <h1>{hit.toLocaleString()}</h1>
-              </div>
-              <b>× {Number(mult.toFixed(5))}</b>
-            </div>
-            <p>
-              请输入同目标、同条件下未加成的实测伤害。前三组各取最高值，各组相乘。只计算你点选或填入的百分比，未自动推断装备触发、勇士特例、光等与持续时间。
-            </p>
-            {buffs.map(([label, ...opts], i) => (
-              <div className="buff" key={i}>
-                <h3>
-                  {label}
-                  <small> × {Number(bonus[i].toFixed(4))}</small>
-                </h3>
-                <div className="workrow">
-                  {opts.map((s, j) => {
-                    const v = p.mods[i][j],
-                      num = parseInt(s.split(' ').at(-1)!),
-                      apply = (val: number) => {
-                        const m = structuredClone(p.mods)
-                        m[i][j] = val
-                        patch({ mods: m })
-                      }
-                    return isNaN(num) ? (
-                      <label key={s}>
-                        {s}{' '}
-                        <input
-                          type="number"
-                          aria-label={label + s}
-                          max={500}
-                          min={0}
-                          value={v || ''}
-                          placeholder="0"
-                          onChange={(e) => apply(Math.max(0, Math.min(500, Number(e.target.value))))}
-                        />
-                        %
-                      </label>
-                    ) : (
-                      <button
-                        aria-pressed={!!v}
-                        key={s}
-                        className={'btn ' + (v ? 'selected' : '')}
-                        onClick={() => apply(v ? 0 : num)}
-                      >
-                        {s}
-                        {!!v && v < Math.max(...p.mods[i]) ? ' · 被覆盖' : ''}
-                      </button>
-                    )
-                  })}
-                </div>
-              </div>
-            ))}
-            <LinkBtn url="https://hypernatrema.com/destiny/techs/damage-and-buff-stacking">
-              武器增益叠加参考 · 9.7.0
-            </LinkBtn>
-          </>
+          <DamageLab
+            key={p.id}
+            p={p}
+            patch={patch}
+            lookup={lookup}
+            timeline={tab === '输出时间轴'}
+            changeTab={setTab}
+          />
         )}
       </div>
       {slot && (

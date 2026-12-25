@@ -115,10 +115,21 @@ export function Home() {
           </span>
           <h1>{title}</h1>
           <p>{desc}</p>
-          <button className="primary" onClick={() => (item(id) ? open(item(id)!) : nav('guide'))}>
-            {cta}
-            <ArrowRight size={17} />
-          </button>
+          <div className="jrActions">
+            {slide === 0 && (
+              <button className="primary" onClick={() => nav('journey')}>
+                我的成长路线
+                <ArrowRight size={17} />
+              </button>
+            )}
+            <button
+              className={slide === 0 ? 'btn' : 'primary'}
+              onClick={() => (item(id) ? open(item(id)!) : nav('guide'))}
+            >
+              {cta}
+              {slide !== 0 && <ArrowRight size={17} />}
+            </button>
+          </div>
         </div>
         <div className="pager">
           {slides.map((s, i) => (
@@ -178,10 +189,7 @@ export function Home() {
             <ChevronRight size={15} />
           </button>
           {learn.length > 0 && (
-            <button
-              className="journey"
-              onClick={() => open(learn.find((t) => !data.done.includes(t.id)) || learn[0])}
-            >
+            <button className="journey" onClick={() => nav('journey')}>
               <h3>
                 <BookOpen size={18} />
                 新手旅程
@@ -231,7 +239,10 @@ export function MarketPage() {
         ))}
       </div>
       {session.signed && market.error && <p className="warn">{market.error}</p>}
-      {s && session.signed ? (
+      {(session.cached || market.cached) && s && (
+        <p className="warn">库存快照 · 仅显示上次同步时仍未过期的商品，当前购买资格请在游戏内核对。</p>
+      )}
+      {s && (session.signed || session.cached) ? (
         <Inventory key={shop + shopQuery + String(!!s.official)} shop={s} />
       ) : (
         <Empty>

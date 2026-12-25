@@ -1,11 +1,11 @@
-# 星轨 1.2 · 连接 Bungie
+# 星轨 2.3.0 · 连接 Bungie
 
 星轨把 Bungie 的档案、装备、活动与商店数据和本地攻略、简中图鉴关联起来。首次配置约需几分钟。攻略索引、基础图鉴、手动配装和赛季版本信息不需要登录。图文和视频从原站加载，需要联网。
 
 ## 首次连接
 
 1. 在 Windows 客户端打开「我的守护者」，点开 [Bungie 开发者门户](https://www.bungie.net/en/Application)。使用你自己的 Bungie.net 账号新建个人应用，按页面要求填写名称和用途。
-2. OAuth Client Type 选 **Public**。复制下面的 Redirect URL，确保结尾没有斜杠。星轨通过该地址接收授权结果。
+2. 常规桌面应用选择 **Public**。如果你单独控制个人 **Confidential** 应用，按下文说明在本机配置同一类型。复制下面的 Redirect URL，确保结尾没有斜杠。星轨通过该地址接收授权结果。
 
    ```text
    orbitguide-d2://oauth/callback
@@ -13,7 +13,7 @@
 
 3. 查看个人档案只需勾选下表中的前两项。按需选择第三项来操作物品。保存后，将同一应用的数字 **Client ID** 和 **API Key** 分别填入星轨。不要把密钥、回调链接、访问令牌或任何密码发送给别人。请勿填写 Client Secret 或 Steam 密码。
 4. 点击「保存并前往 Bungie 授权」。保持星轨运行，在系统浏览器里核对网站和权限，登录并授权。浏览器询问是否打开星轨时允许打开。授权过程最多等待 5 分钟。
-5. 星轨优先选择跨平台存档主账号，随后选择当前活动角色或最近游玩的角色。使用其他平台或角色时，在「我的守护者」选择对应平台和角色卡。手动选择角色后，本次会话优先同步该角色。
+5. 星轨优先选择跨平台存档主账号，随后选择当前活动角色或最近游玩的角色。使用其他平台或角色时，在「我的守护者」选择对应平台和角色卡。手动选择角色后，系统会记住这个账号的角色选择。
 
 | 门户中的权限 | 用途 |
 | --- | --- |
@@ -23,10 +23,14 @@
 
 Bungie 的 [Public 客户端授权说明](https://github.com/Bungie-net/api/wiki/OAuth-Documentation) 明确说明这类应用没有刷新令牌。星轨按返回的有效期显示到期时间。到期后点「Bungie 登录」重新授权即可，保留的应用配置可以继续使用。星轨只将授权码发送到官方令牌端点。如果变更应用权限，请退出后重新授权。
 
+个人电脑使用自己控制的 Confidential 应用时，选择相应类型并在本机输入该应用的 Client Secret，重新授权。只有收到仍有效的刷新令牌后，程序才会在运行期间尝试续期，并随成功响应替换旧令牌。断网时暂缓重试，凭证过期或被撤销时需重新授权。请勿在聊天、截图、安装包或共享仓库中放入密钥。更换应用配置将清除旧应用下所有已存会话和离线角色快照。
+
 ## 连接之后
 
 | 入口 | 实际用途 | 官方数据来源 |
 | --- | --- | --- |
+| 保险库 | 分栏查看保险库与角色库存。单件武器和护甲支持拖放或点选转移，也可按位置穿戴、锁定或从邮政领取 | [GetProfile](https://bungie-net.github.io/multi/operation_get_Destiny2-GetProfile.html) · [TransferItem](https://bungie-net.github.io/multi/operation_post_Destiny2-TransferItem.html) |
+| 保险库 → 武器评价 | 本地比对社区清单，仅按实例插槽及可切换的词条判断，评价不需要装备写权限 | [ItemSockets 与 ItemReusablePlugs](https://bungie-net.github.io/multi/schema_Destiny-DestinyComponentType.html) |
 | 我的守护者 → 物品库 | 查看穿戴、背包、邮政和共享仓库，筛选词条、属性和重复武器。缺少组件时会提示 | [GetProfile](https://bungie-net.github.io/multi/operation_get_Destiny2-GetProfile.html) |
 | 我的守护者 → 配装建议 | 按标题和标签与库存匹配。可见词条按实例显示，同名强化版需自行核对 | [物品实例与插槽](https://bungie-net.github.io/multi/schema_Destiny-DestinyComponentType.html) |
 | 我的守护者 → 收藏与进度、近期活动 | 查看货币、可见收藏与成就、里程碑和最多 25 场记录。统计范围由当前账号返回的组件决定 | [GetActivityHistory](https://bungie-net.github.io/multi/operation_get_Destiny2-GetActivityHistory.html) |
@@ -55,10 +59,10 @@ Bungie 的 [Public 客户端授权说明](https://github.com/Bungie-net/api/wiki
 
 ## 本机数据与退出
 
-- `%LOCALAPPDATA%\OrbitGuide` 中的 `application.bin` 与 `session.bin` 分别保存应用参数和授权会话。使用当前 Windows 用户的 [DPAPI](https://learn.microsoft.com/windows/win32/api/dpapi/nf-dpapi-cryptprotectdata) 保护。不要分享或打包这些文件。
+- `%LOCALAPPDATA%\OrbitGuide` 中的 `application.bin` 保存应用参数，`orbit.sqlite3` 的加密区保存分账号会话及角色快照。有效的旧 `session.bin` 可在启动时迁移。使用当前 Windows 用户的 [DPAPI](https://learn.microsoft.com/windows/win32/api/dpapi/nf-dpapi-cryptprotectdata) 保护。不要分享或打包这些文件。
 - 点击授权时临时注册当前 Windows 用户的 `orbitguide-d2` 协议，并校验随机 state 和等待时间。完成、取消、超时或正常关闭时清理临时关联及 `signin.bin`、`callback.bin`。不会替换其他程序注册的处理器。
-- 个人档案、原始战绩与角色商店仅留在运行内存。不再读取旧版的 `vendors.json`。自己保存的方案、攻略、收藏和浏览记录保留在 `user.json`，不同登录账号共享本机笔记。
-- 「退出登录」清除本机会话并回到公开商店。需要更换应用时可继续点「清除本机配置」。若还需撤销服务器上的许可，在 Bungie.net 账号设置的已授权应用中撤销。
+- 仅保留上次成功同步的角色资料、整理后的近期活动及商店快照，过期商品会隐藏。离线快照不允许修改游戏装备。个人方案、收藏、标记和历史等记录按账号保存。攻略审核库和应用设置在本机共用。
+- 「退出登录」和「移除」清除对应会话与角色快照，保留本地笔记和方案。切换其他已存账号可保留原会话。需要更换应用时可继续点「清除本机配置」。若还需撤销服务器上的许可，在 Bungie.net 账号设置的已授权应用中撤销。
 
 ## 连接排查
 

@@ -1,6 +1,6 @@
 """Read-only public-definition joins for Destiny2.GetProfile and GetActivityHistory.
 
-The caller owns authentication and HTTP errors. No player response is written to disk.
+The caller owns authentication and HTTP errors. Persistence belongs to the encrypted account store.
 Reference: https://bungie-net.github.io/multi/operation_get_Destiny2-GetProfile.html
 and https://bungie-net.github.io/multi/operation_get_Destiny2-GetActivityHistory.html
 """
@@ -15,9 +15,14 @@ from pathlib import Path
 import re
 import sys
 
+if __package__:
+    from .wishlist import rate_inventory, set_perk_pools
+else:
+    from wishlist import rate_inventory, set_perk_pools
+
 # Profile inventory and currencies, characters/inventories/progression/activities/equipment,
 # instance-specific data and active perks/stats/sockets, collectible and record flags.
-COMPONENTS = "102,103,200,201,202,204,205,206,300,302,304,305,800,900"
+COMPONENTS = "102,103,200,201,202,204,205,206,300,302,304,305,310,800,900"
 ACTIVITY_COMPONENTS = "200,204"
 ROLES = ("泰坦", "猎人", "术士", "通用")
 RACES = ("人类", "觉醒者", "Exo")
@@ -32,9 +37,22 @@ MODE_GUIDE = {
 }
 
 
+_active = None
+
+
+def set_active(file):
+    global _active
+    set_perk_pools(Path(file).with_name("perk-pools.json") if file else None)
+    _active = file
+    definitions.cache_clear()
+
+
 @lru_cache(maxsize=1)
 def definitions():
     """Only the static, shared manifest subset is cached."""
+    if _active:
+        with gzip.open(_active, "rt", encoding="utf-8") as db:
+            return json.load(db)
     root = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parents[1]))
     for directory in (root / "public", root / "dist", root):
         path = directory / "guardian-defs.json.gz"
@@ -221,12 +239,45 @@ def _current(raw, cid):
     )
 
 
+def _guide_activity(raw, characters):
+    """Resolve live activity independently of the character pinned in the vault."""
+    entries = _data(raw, "characterActivities")
+    active = [
+        (entry.get("dateActivityStarted") or "", cid)
+        for cid, entry in entries.items()
+        if isinstance(entry, dict) and _int(entry.get("currentActivityHash"))
+    ]
+    if not active:
+        return None
+    active.sort(reverse=True)
+    if len(active) > 1 and active[0][0] == active[1][0]:
+        return None
+    cid = active[0][1]
+    activity = _current(raw, cid)
+    minted = raw.get("responseMintedTimestamp")
+    if isinstance(minted, str) and minted:
+        activity["mintedAt"] = minted
+    role = next((v["role"] for v in characters if v["id"] == cid), None)
+    if role:
+        activity["role"] = role
+    return activity
+
+
 def fetch_activity(
-    get, membership_type: int, membership_id: str, character_id: str = ""
-) -> dict:
+    get,
+    membership_type: int,
+    membership_id: str,
+    character_id: str = "",
+    *,
+    with_guide=False,
+):
     path = f"/Destiny2/{_id(membership_type)}/Profile/{_id(membership_id)}/"
     raw = get(path, {"components": ACTIVITY_COMPONENTS})
-    return _current(raw, _choose(raw, _characters(raw), character_id))
+    characters = _characters(raw)
+    selected = _current(raw, _choose(raw, characters, character_id))
+    if with_guide:
+        return selected, _guide_activity(raw, characters)
+    return selected
 
 
 def _perks(components, iid):
@@ -298,6 +349,7 @@ def _item(raw, components, cid, location):
         characterId=cid,
         equipped=location == "已装备",
         locked=bool(state & 1),
+        transferStatus=raw.get("transferStatus"),
         tracked=bool(state & 2),
         lockable=raw.get("lockable") is True,
         quest=(
@@ -312,12 +364,20 @@ def _item(raw, components, cid, location):
         if state & flag:
             row["tags"].append(label)
     db = definitions()
+    manifest = db["items"].get(str(row["hash"]))
+    if manifest:
+        row["slotCapacity"] = db["bucketCounts"].get(str(manifest[6]))
     override = db["items"].get(str(raw.get("overrideStyleItemHash")))
     if override and _image(override[1]):
         row["icon"] = _image(override[1])
     if not iid:
         return row
     instance = _data(components, "instances").get(iid) or {}
+    row["canEquip"] = instance.get("canEquip")
+    # Instance gear tier is nullable. Rarity, sockets and community ranks are unrelated.
+    tier = instance.get("gearTier")
+    if type(tier) is int and 0 <= tier <= 5 and row["category"] in ("武器", "装备"):
+        row["gearTier"] = tier
     power = (instance.get("primaryStat") or {}).get("value")
     if _number(power) and row["category"] in ("武器", "装备"):
         row["light"] = power
@@ -482,10 +542,14 @@ def fetch_profile(
         "characters": characters,
         "characterId": cid,
         "activity": _current(raw, cid),
+        "guideActivity": _guide_activity(raw, characters),
         "items": _inventory(raw),
         "currencies": _currencies(raw),
         "milestones": _milestones(raw, cid),
     }
+    if isinstance(_data(raw, "profileInventory").get("items"), list):
+        result["vaultUsed"] = sum(i["location"] == "仓库" for i in result["items"])
+        result["vaultCapacity"] = definitions()["bucketCounts"].get(str(VAULT))
     equipped = {
         i["instanceId"]: i["name"] for i in result["items"] if i.get("instanceId")
     }
@@ -506,6 +570,7 @@ def fetch_profile(
             )
     if raw.get("responseMintedTimestamp"):
         result["updatedAt"] = raw["responseMintedTimestamp"]
+    rate_inventory(result, raw.get("itemComponents") or {}, definitions()["items"])
     warning = _inventory_warning(raw, characters, result["items"])
     if warning:
         result["inventoryWarning"] = warning

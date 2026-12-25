@@ -1,0 +1,164 @@
+.perkPools {
+  margin: 22px 0 26px;
+  font-size: 14px;
+  line-height: 1.5;
+  container-type: inline-size;
+}
+.perkSearch,
+.perkPools .perkHead,
+.perkTabs,
+.perkPools .perkFoot,
+.perkVersion {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.perkSearch {
+  margin: 12px 0;
+}
+.perkSearch .input {
+  min-width: min(290px, 100%);
+}
+.perkPools .perkHead {
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+.perkPools select {
+  font-size: 12px;
+  padding: 6px 9px;
+  color: #c8cedd;
+  max-width: 100%;
+}
+.perkPools .perkVersion {
+  color: #e9cc91;
+}
+.perkTabs {
+  gap: 6px;
+  margin: 12px 0;
+}
+.perkTabs button {
+  border-radius: 7px;
+  padding: 6px 12px;
+  background: #ffffff09;
+  color: #bec3d5;
+  font-size: 13px;
+}
+.perkTabs button:hover,
+.perkOptions button:hover {
+  background: #ad99ff19;
+}
+.perkTabs button[aria-pressed='true'] {
+  color: #e0d3ff;
+  background: #a489ff30;
+}
+.perkTabs .perkUpgrade {
+  gap: 3px;
+  color: #f3cc82;
+  margin-left: auto;
+}
+.perkTabs .perkUpgrade[aria-pressed='true'] {
+  color: #ffdf9f;
+  background: #d993232b;
+}
+.perkColumns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 12px;
+}
+.perkColumns.single {
+  grid-template-columns: minmax(0, 1fr);
+}
+.perkSocket {
+  padding: 14px;
+  border-radius: 12px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+}
+.perkSocket .perkHead {
+  padding: 0 4px 10px;
+  border-bottom: 1px solid var(--border);
+}
+.perkSocket .perkHead small {
+  color: var(--pale);
+}
+.perkOptions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.perkOptions button {
+  min-height: 38px;
+  padding: 6px 9px;
+  border-radius: 7px;
+  background: #ffffff06;
+  font-size: 13px;
+  justify-content: flex-start;
+  text-align: left;
+  color: #e2e5ee;
+  overflow-wrap: anywhere;
+}
+.perkOptions button:only-child {
+  grid-column: 1/-1;
+}
+.perkOptions button[aria-expanded='true'] {
+  box-shadow: inset 0 0 0 1px #b5a0fd85;
+  background: #a589ff22;
+  color: white;
+}
+.perkOptions img {
+  width: 25px;
+  height: 25px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+.perkText {
+  scroll-margin-block: 50px 12px;
+  grid-column: 1/-1;
+  background: #0f111bd9;
+  color: #cbd1e1;
+  padding: 11px 14px;
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+  animation: fadeIn 0.15s ease;
+}
+.perkText strong {
+  color: #d3bdff;
+  margin-bottom: 3px;
+}
+.perkText strong + strong {
+  color: #f3cc82;
+  margin-top: 8px;
+}
+.perkPools .perkFoot {
+  margin-top: 10px;
+  font-size: 12px;
+  color: #a3abc2;
+}
+@container (max-width:660px) {
+  .perkColumns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .perkSocket {
+    padding: 10px;
+  }
+  .perkTabs button {
+    padding: 6px 9px;
+  }
+  .perkTabs .perkUpgrade {
+    margin-left: 0;
+  }
+}
+@container (max-width:310px) {
+  .perkOptions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .perkText {
+    animation: none;
+  }
+}

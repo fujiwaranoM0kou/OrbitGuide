@@ -1,4 +1,4 @@
-"""Bungie Public OAuth and official Platform services for the Windows desktop."""
+"""Bungie OAuth and official Platform services for the Windows desktop."""
 
 from __future__ import annotations
 import re
@@ -10,6 +10,7 @@ from pathlib import Path
 import requests
 
 if __package__:
+    from .personal import Personal, GUEST, account_id
     from .oauth_native import (
         NativeCallback,
         Problem,
@@ -20,12 +21,13 @@ if __package__:
         protected_read,
         protected_write,
     )
-    from .operations import query, item_change
+    from .operations import query, equipment_plan
     from .career import fetch_career
     from .world import fetch_world
     from .profile_data import fetch_profile, fetch_activity, fetch_history
     from .official_vendors import fetch_official_shops
 else:
+    from personal import Personal, GUEST, account_id
     from oauth_native import (
         NativeCallback,
         Problem,
@@ -36,7 +38,7 @@ else:
         protected_read,
         protected_write,
     )
-    from operations import query, item_change
+    from operations import query, equipment_plan
     from career import fetch_career
     from world import fetch_world
     from profile_data import fetch_profile, fetch_activity, fetch_history
@@ -69,24 +71,39 @@ def public_message(exc):
     return "暂时无法解析 Bungie 的回复，请稍后再试。"
 
 
-def exchange(app, code):
+def exchange(app, code=None, prior=None):
+    data = {"client_id": app["client"]}
+    if app.get("secret"):
+        data["client_secret"] = app["secret"]
+    if prior:
+        if not renewable(app, prior):
+            raise Reauthorize("续期凭证已失效，请重新登录。")
+        data.update(grant_type="refresh_token", refresh_token=prior["refresh"])
+    else:
+        data.update(grant_type="authorization_code", code=code, redirect_uri=REDIRECT)
     res = requests.post(
         TOKEN_URL,
-        data={
-            "grant_type": "authorization_code",
-            "client_id": app["client"],
-            "code": code,
-            "redirect_uri": REDIRECT,
-        },
+        data=data,
         headers={"Accept": "application/json"},
         allow_redirects=False,
         timeout=(5, 12),
     )
+    if res.status_code in (400, 401, 403):
+        raise Reauthorize("Bungie 授权无效，请核对应用类型和配置并重新登录。")
     if res.status_code != 200:
-        raise Problem(
-            "授权码交换失败，请核对 Public 类型、Client ID 和回调地址，重新授权。"
-        )
-    result = res.json()
+        raise Problem("Bungie 授权服务暂不可用。")
+    return token_reply(res.json(), app, prior)
+
+
+def renewable(app, s):
+    return bool(
+        app.get("secret")
+        and s.get("refresh")
+        and s.get("refreshUntil", 0) > time.time()
+    )
+
+
+def token_reply(result, app, prior=None):
     token = result.get("access_token")
     seconds = int(result.get("expires_in", 0))
     if (
@@ -96,7 +113,21 @@ def exchange(app, code):
         or str(result.get("token_type", "Bearer")).lower() != "bearer"
     ):
         raise Problem("授权回复不完整，请重新登录。")
-    return {"token": token, "expires": time.time() + seconds}
+    now = time.time()
+    saved = dict(prior or {})
+    uid = str(result.get("membership_id") or saved.get("uid") or "")
+    if prior and saved.get("uid") and saved["uid"] != uid:
+        raise Reauthorize("授权账号发生变化，请重新登录。")
+    saved.update(
+        token=token,
+        expires=now + seconds,
+        renewAt=now + seconds - min(180, seconds / 4),
+        uid=uid,
+    )
+    if app.get("secret") and result.get("refresh_token"):
+        ttl = int(result.get("refresh_expires_in", 0))
+        saved.update(refresh=result["refresh_token"], refreshUntil=now + ttl)
+    return saved
 
 
 class Platform:
@@ -151,8 +182,14 @@ class Platform:
             )
             raise Problem("Bungie 正在限制刷新频率，已暂停请求，稍后将自动重试。")
         if response.status_code == 403:
+            if body is not None and path.startswith("/Destiny2/Actions/"):
+                raise Problem(
+                    "Bungie 拒绝了装备操作。请确认应用已获 MoveEquipDestinyItems 权限并重新授权。"
+                )
             raise Problem("Bungie 拒绝了请求，请核对 API Key 和读取权限。")
         if response.status_code != 200:
+            if body is not None and path.startswith("/Destiny2/Actions/"):
+                raise Problem("未能确认操作结果，请先同步装备或在游戏中核对。")
             raise Problem("Bungie 服务暂时不可用，稍后将自动重试。")
         payload = response.json()
         if not isinstance(payload, dict):
@@ -230,9 +267,13 @@ def memberships(raw):
 class Account:
     """One network worker for both windows. In-flight responses are scoped to a session."""
 
-    def __init__(self, root: Path, notify):
+    def __init__(self, root: Path, notify, store=None):
         self.root = root
         self.notify = notify
+        self.store = store or Personal(root)
+        self.owner = self.store.active()
+        self.renew_retry = 0
+        self.renew_error = ""
         self.auth = NativeCallback(root)
         self.lock = threading.RLock()
         self.wake = threading.Event()
@@ -248,19 +289,74 @@ class Account:
         self._clear_data()
         try:
             self.config = protected_read(root / "application.bin")
-            session = protected_read(root / "session.bin")
-            if self.config and session:
-                if session.get("expires", 0) > time.time():
-                    self.client = Platform(self.config, session)
-                    self.selected = session.get("membership", "")
-                    self.follow = session.get("follow", True)
-                else:
-                    (root / "session.bin").unlink(missing_ok=True)
+            session = self.store.load(self.owner, "session")
+            legacy = root / "session.bin"
+            if self.config and legacy.exists():
+                old = protected_read(legacy)
+                if old and not session and old.get("expires", 0) > time.time():
+                    session = old
+                    if old.get("membership"):
+                        self.owner = account_id(old["membership"])
+                        self.store.select(self.owner, old)
+                if self.owner != GUEST or old.get("expires", 0) <= time.time():
+                    legacy.unlink(missing_ok=True)
+                if not session:
                     self.error = "上次登录已到期，请重新授权。"
+            if self.config and session:
+                self._resume(session)
         except Exception as e:
             self.error = public_message(e)
 
+    def _resume(self, session):
+        self.renew_retry = 0
+        self.renew_error = ""
+        self.selected = session.get("membership", "")
+        self.follow = session.get("follow", True)
+        self.characters = session.get("character", "")
+        if session.get("expires", 0) > time.time() or renewable(self.config, session):
+            self.client = Platform(self.config, session)
+        else:
+            self.error = "上次登录已到期，请重新授权。"
+            if self.owner != GUEST and ("token" in session or "refresh" in session):
+                self._expire()
+        self._restore()
+
+    def _restore(self):
+        if self.owner == GUEST or not self.selected:
+            return
+        cache = self.store.load(self.owner, "profile-" + self.selected)
+        if cache and (
+            not self.characters or self.characters == cache["profile"]["characterId"]
+        ):
+            self.profile = {**cache["profile"], "activity": None}
+            self.updated = cache["updated"]
+            self.shops = cache.get("shops", [])
+            self.history = cache.get("history", [])
+            self.cached = True
+
+    def _save_profile(self):
+        if not self.profile or self.cached or self.owner == GUEST:
+            return
+        try:
+            self.store.cache(
+                self.owner,
+                "profile-" + self.selected,
+                dict(
+                    profile={
+                        k: v
+                        for k, v in self.profile.items()
+                        if k not in ("guideActivity", "activity")
+                    },
+                    updated=self.updated,
+                    history=self.history,
+                    shops=self.shops,
+                ),
+            )
+        except Exception:
+            self.store.warning = "本次离线快照保存失败。"
+
     def _clear_data(self):
+        self.cached = False
         self.profile = None
         self.characters = ""
         self.accounts = []
@@ -277,15 +373,29 @@ class Account:
 
     def snapshot(self, mini=False):
         with self.lock:
-            signed = self.client is not None
+            signed = (
+                self.client is not None and self.client.session["expires"] > time.time()
+            )
             v = {
                 "configured": bool(self.config),
+                "cached": bool(self.cached),
+                "confidential": bool(self.config.get("secret")),
+                "renewable": bool(
+                    self.client and renewable(self.config, self.client.session)
+                ),
+                "renewError": self.renew_error,
+                "readWarning": self.store.warning,
+                "owner": self.owner,
                 "signed": signed,
                 "waiting": bool(self.auth.state),
                 "busy": self.busy,
                 "updated": self.updated,
                 "activityUpdated": self.activity_updated,
-                "activity": (self.profile or {}).get("activity"),
+                "activity": (
+                    (self.profile or {}).get("guideActivity")
+                    if self.follow and not self.cached and signed
+                    else None
+                ),
                 "error": self.error,
                 "activityError": self.activity_error,
                 "shopError": self.shop_error,
@@ -296,6 +406,7 @@ class Account:
             }
             if not mini:
                 v.update(
+                    slots=self.store.slots(),
                     accounts=self.accounts,
                     selected=self.selected,
                     profile=self.profile,
@@ -320,10 +431,11 @@ class Account:
                     and not self.shop_error
                     and (self.busy or (self.profile and self.next_shops == 0))
                 ),
+                cached=bool(self.cached),
                 error=self.shop_error or self.error,
                 market=(
                     {"updatedAt": max(s["asOf"] for s in shops), "shops": shops}
-                    if active and shops
+                    if (active or self.cached) and shops
                     else None
                 ),
             )
@@ -350,6 +462,8 @@ class Account:
                     else (client or public)
                 )
                 result = query(source, action, arg or {})
+            elif self.cached:
+                raise Problem("离线快照仅供查阅，请先恢复同步。")
             elif not client or not member or not profile:
                 raise Problem("请先登录并同步角色。")
             elif section == "career":
@@ -367,20 +481,65 @@ class Account:
                 if not self.writing.acquire(False):
                     raise Problem("上一次装备操作尚未结束。")
                 try:
-                    path, body, message = item_change(profile, member, action, arg)
+                    calls, message = equipment_plan(profile, member, action, arg)
                     if not confirm(message):
                         return {"cancelled": True}
                     with self.lock:
                         if (
                             self.epoch != epoch
+                            or self.client is not client
                             or self.error
+                            or self.cached
                             or not self.profile
-                            or item_change(self.profile, member, action, arg)
-                            != (path, body, message)
+                            or equipment_plan(self.profile, member, action, arg)
+                            != (calls, message)
                         ):
                             raise Problem("当前角色或物品已变化，请重新同步。")
                     try:
-                        outcome = client.post(path, body)
+                        for step, (path, body) in enumerate(calls):
+                            if step:
+                                with self.lock:
+                                    if (
+                                        self.epoch != epoch
+                                        or self.client is not client
+                                        or self.cached
+                                        or self.error
+                                    ):
+                                        if action == "vaultBatch":
+                                            raise Problem(
+                                                f"账号或同步状态变化，批量操作已停止，已确认 {step}/{len(calls)} 次请求。请重新同步。"
+                                            )
+                                        raise Problem(
+                                            "账号状态已变化，第一步已存入保险库，请同步后核对。"
+                                        )
+                            try:
+                                outcome = client.post(path, body)
+                            except Reauthorize as exc:
+                                if action == "vaultBatch":
+                                    raise Reauthorize(
+                                        f"登录已过期，已确认 {step}/{len(calls)} 次请求。请重新授权并同步。"
+                                    ) from exc
+                                raise
+                            except Exception as exc:
+                                if action == "vaultBatch":
+                                    transit = (
+                                        "该物品可能仍在保险库。"
+                                        if step
+                                        and calls[step - 1][1]["itemId"]
+                                        == body["itemId"]
+                                        else ""
+                                    )
+                                    raise Problem(
+                                        f"批量操作已停，已确认 {step}/{len(calls)} 次请求。请同步核对实例 {body['itemId']}。"
+                                        + transit
+                                        + public_message(exc)
+                                    ) from exc
+                                if step:
+                                    raise Problem(
+                                        "已存入保险库，未能确认取出结果。请同步后核对。"
+                                        + public_message(exc)
+                                    ) from exc
+                                raise
                         if action == "equipMany":
                             results = (
                                 outcome.get("equipResults", [])
@@ -413,31 +572,68 @@ class Account:
             if isinstance(e, Reauthorize):
                 with self.lock:
                     if self.epoch == epoch:
-                        self._logout()
+                        if self.client is client:
+                            self._expire()
                         self.error = public_message(e)
                 self.notify()
             return {"error": public_message(e)}
 
-    def _logout(self):
+    def _expire(self):
+        if self.client and renewable(self.config, self.client.session):
+            self.client.session["expires"] = 0
+            self.client.session["renewAt"] = 0
+            self.wake.set()
+        else:
+            self.client = None
+            self.epoch += 1
+            self.busy = False
+            if self.owner != GUEST:
+                saved = self.store.load(self.owner, "session")
+                self.store.select(
+                    self.owner,
+                    {
+                        k: v
+                        for k, v in saved.items()
+                        if k in ("label", "membership", "follow", "character", "uid")
+                    },
+                )
+        if self.profile:
+            self.profile = {**self.profile, "activity": None}
+            self.cached = True
+
+    def _disconnect(self, forget=False, all_slots=False):
         self.epoch += 1
         self.client = None
         self._clear_data()
         self.selected = ""
-        self.error = ""
+        self.follow = True
+        self.renew_error = self.error = ""
         if self.auth.state:
             self.auth.clear()
+        if forget:
+            self.store.forget(self.owner, all_slots)
+        self.owner = GUEST
+        self.store.select(self.owner)
         (self.root / "session.bin").unlink(missing_ok=True)
 
     def _persist(self):
         if self.client:
-            protected_write(
-                self.root / "session.bin",
-                {
-                    **self.client.session,
-                    "membership": self.selected,
-                    "follow": self.follow,
-                },
+            session = self.client.session
+            label = next(
+                (m["name"] for m in self.accounts if m["id"] == self.selected),
+                session.get("label", ""),
             )
+            session.update(
+                membership=self.selected,
+                follow=self.follow,
+                character=self.characters,
+                label=label,
+            )
+            if self.owner == GUEST:
+                protected_write(self.root / "session.bin", session)
+            else:
+                self.store.select(self.owner, session)
+                (self.root / "session.bin").unlink(missing_ok=True)
 
     def rpc(self, command, arg=None):
         with self.lock:
@@ -446,19 +642,41 @@ class Account:
                     new = check_app(
                         arg.get("client", "").strip(), arg.get("key", "").strip()
                     )
-                    self._logout()
+                    secret = (arg.get("secret") or "").strip()
+                    if secret:
+                        if not re.fullmatch(r"[!-~]{8,256}", secret):
+                            raise Problem("请核对 Confidential 应用的密钥格式。")
+                        new["secret"] = secret
                     protected_write(self.root / "application.bin", new)
+                    self._disconnect(True, True)
                     self.config = new
                 elif command == "login":
                     if not self.config:
                         raise Problem("请先配置 Bungie 应用。")
-                    self._logout()
+                    self._disconnect()
                     target = self.auth.begin(self.config["client"])
                     if not webbrowser.open(target, new=2):
                         self.auth.clear()
                         raise Problem("系统浏览器无法打开，请检查默认浏览器。")
+                elif command == "switch":
+                    if not isinstance(arg, str) or not any(
+                        m["id"] == arg for m in self.store.slots()
+                    ):
+                        raise Problem("该账号未保存在本机。")
+                    session = self.store.load(arg, "session")
+                    self._disconnect()
+                    self.owner = arg
+                    self.store.select(arg)
+                    self._resume(session)
+                elif command == "remove":
+                    if not any(m["id"] == arg for m in self.store.slots()):
+                        raise Problem("未找到该账号。")
+                    if self.owner == arg:
+                        self._disconnect(True)
+                    else:
+                        self.store.forget(arg)
                 elif command in ("cancel", "logout", "forget"):
-                    self._logout()
+                    self._disconnect(command != "cancel", command == "forget")
                     if command == "forget":
                         self.config = {}
                         (self.root / "application.bin").unlink(missing_ok=True)
@@ -472,6 +690,10 @@ class Account:
                     self._clear_data()
                     self.accounts = choices
                     self.selected = arg
+                    self.characters = self.store.load(self.owner, "choice-" + arg).get(
+                        "character", ""
+                    )
+                    self._restore()
                     self.error = ""
                     self._persist()
                 elif command == "character":
@@ -481,6 +703,11 @@ class Account:
                         raise Problem("角色不可用，请刷新。")
                     self.epoch += 1
                     self.characters = arg
+                    self.store.cache(
+                        self.owner, "choice-" + self.selected, {"character": arg}
+                    )
+                    self._persist()
+                    self.cached = False
                     self.shops = []
                     self.profile = None
                     self.updated = ""
@@ -528,6 +755,14 @@ class Account:
                 return ("exchange", code)
         if not self.client:
             return
+        s = self.client.session
+        if renewable(self.config, s) and time.time() >= s.get(
+            "renewAt", s["expires"] - 180
+        ):
+            if time.time() >= self.renew_retry:
+                return ("renew", None)
+            if time.time() >= s["expires"]:
+                return
         if self.client.session["expires"] <= time.time():
             raise Reauthorize("Bungie 授权已到期，请重新登录。")
         now = time.monotonic()
@@ -535,6 +770,8 @@ class Account:
             return
         if now >= self.next_profile:
             return ("profile", None)
+        if self.cached:
+            return
         if self.profile and self.follow and now >= self.next_activity:
             return ("activity", None)
         if self.profile and now >= self.next_shops:
@@ -560,25 +797,52 @@ class Account:
         if what in ("exchange", "profile"):
             self.notify()
         try:
-            if what == "exchange":
+            if what == "renew":
+                token = exchange(app, prior=client.session)
+                with self.lock:
+                    if epoch != self.epoch:
+                        return True
+                    self.client = Platform(app, token)
+                    self.renew_retry = 0
+                    self.renew_error = self.error = ""
+                    self.next_profile = 0
+                    self._persist()
+            elif what == "exchange":
                 token = exchange(app, arg)
                 with self.lock:
                     if epoch != self.epoch:
                         return True
+                    if token.get("uid"):
+                        self.owner = account_id(token["uid"])
+                        old = self.store.load(self.owner, "session")
+                        self.selected = old.get("membership", "")
+                        self.characters = old.get("character", "")
+                        self.follow = old.get("follow", True)
+                        token["label"] = old.get("label", "")
                     self.client = Platform(app, token)
                     self._persist()
             else:
                 get = client.get
                 if not choices:
-                    choices = memberships(get(MEMBERS))
+                    result = get(MEMBERS)
+                    choices = memberships(result)
                     with self.lock:
                         if epoch != self.epoch:
                             return True
                         self.accounts = choices
+                        if self.owner == GUEST:
+                            self.owner = account_id(
+                                (result.get("bungieNetUser") or {}).get("membershipId")
+                                or choices[0]["id"]
+                            )
                         self.selected = selected = next(
                             (m["id"] for m in choices if m["id"] == selected),
                             choices[0]["id"],
                         )
+                        if not self.characters:
+                            cid = self.characters = self.store.load(
+                                self.owner, "choice-" + selected
+                            ).get("character", "")
                         self._persist()
                 member = next(m for m in choices if m["id"] == selected)
                 ctx = (get, member["type"], member["id"])
@@ -595,6 +859,7 @@ class Account:
                             self.shop_error = self.history_error = ""
                             self.next_shops = 0
                         self.profile = profile
+                        self.cached = False
                         self.updated = self.activity_updated = iso(time.time())
                         self.error = self.activity_error = ""
                         self.next_profile = time.monotonic() + 300
@@ -614,12 +879,19 @@ class Account:
                             return True
                         self.history = history
                         self.history_error = err
+                        self._save_profile()
                 elif what == "activity":
-                    activity = fetch_activity(*ctx, p["characterId"])
+                    activity, live = fetch_activity(
+                        *ctx, p["characterId"], with_guide=True
+                    )
                     with self.lock:
                         if epoch != self.epoch:
                             return True
-                        self.profile = {**p, "activity": activity}
+                        self.profile = {
+                            **p,
+                            "activity": activity,
+                            "guideActivity": live,
+                        }
                         self.activity_updated = iso(time.time())
                         self.next_activity = time.monotonic() + 40
                         self.activity_error = ""
@@ -629,6 +901,7 @@ class Account:
                         if epoch != self.epoch:
                             return True
                         self.shops = shops
+                        self._save_profile()
                         self.shop_error = (
                             "" if shops else "Bungie 未返回当前角色的在售商品。"
                         )
@@ -645,10 +918,21 @@ class Account:
             with self.lock:
                 if epoch != self.epoch:
                     return True
+                if what == "renew":
+                    if isinstance(exc, Reauthorize):
+                        client.session.pop("refresh", None)
+                        self._expire()
+                        self.error = public_message(exc)
+                    else:
+                        self.renew_error = "续期暂时失败，将在一分钟后重试。"
+                        self.renew_retry = time.time() + 60
+                        if time.time() >= client.session["expires"] and self.profile:
+                            self.profile = {**self.profile, "activity": None}
+                            self.cached = True
+                    return True
                 if isinstance(exc, Reauthorize):
-                    self._logout()
+                    self._expire()
                 elif what == "shops":
-                    self.shops = []
                     self.shop_error = "角色商店读取失败。" + public_message(exc)
                     self.next_shops = time.monotonic() + 180
                     return True
@@ -657,11 +941,11 @@ class Account:
                     self.next_activity = time.monotonic() + 90
                     return True
                 elif what == "profile":
+                    selected_char = self.characters
+                    self._clear_data()
+                    self.characters = selected_char
                     self.next_profile = time.monotonic() + 120
-                    self.shops = []
-                    self.profile = None
-                    self.history = []
-                    self.updated = self.activity_updated = ""
+                    self._restore()
                 self.error = public_message(exc)
         finally:
             with self.lock:
@@ -678,7 +962,7 @@ class Account:
             except Exception as exc:
                 with self.lock:
                     if isinstance(exc, Reauthorize):
-                        self._logout()
+                        self._expire()
                     if self.auth.state:
                         self.auth.clear()
                     self.error = public_message(exc)

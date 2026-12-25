@@ -1,0 +1,607 @@
+:root {
+  --bg: #0c1019;
+  --bg2: #131924;
+  --panel: #171e2b;
+  --border: #9db2d622;
+  --faint: #a2adc2;
+  --pale: #c9bcff;
+  --accent: #ae96ff;
+  --curve: 12px;
+  --mint: #8addcf;
+  --inset: #0a101b70;
+  font-variant-numeric: tabular-nums;
+}
+.shell:not(.compact) {
+  background: radial-gradient(ellipse 78% 460px at 70% -190px, #53477730, transparent), var(--bg);
+}
+.shell:not(.compact) > aside {
+  background: linear-gradient(167deg, #1c1c30, #101522 35%, #101521);
+  border-color: #b9c6ee17;
+}
+.brand {
+  height: clamp(62px, 8vh, 89px);
+}
+.brand small {
+  letter-spacing: 2.4px;
+  color: #ada5c7;
+}
+nav {
+  scrollbar-gutter: stable;
+  gap: 2px;
+}
+nav button {
+  height: clamp(33px, calc((100vh - 257px) / 18), 46px);
+  color: #b3bcd1;
+  gap: 11px;
+  font-size: 13.5px;
+  letter-spacing: 0.15px;
+}
+.shell nav button {
+  white-space: nowrap;
+}
+@media (max-width: 1270px) {
+  .shell nav .navKey {
+    display: none;
+  }
+}
+@media (max-height: 800px) {
+  .shell nav button {
+    height: 30px;
+  }
+  .shell nav .divider {
+    margin: 3px 10px;
+  }
+  .shell .brand {
+    height: 57px;
+  }
+  .shell .hot {
+    padding: 9px 13px;
+    margin-top: 7px;
+  }
+  .shell .hot small {
+    display: none;
+  }
+}
+nav button > svg {
+  stroke-width: 1.72;
+  flex-shrink: 0;
+}
+nav button.active {
+  background: linear-gradient(100deg, #ad92ff31, #ac91ff10);
+  color: #efeaff;
+}
+nav button.active::before {
+  box-shadow: 0 0 12px #bc99ff7d;
+}
+nav .divider {
+  margin: 5px 10px;
+}
+nav .navKey {
+  font-size: 10px;
+}
+.shell .btn,
+.shell .primary,
+.shell .icon,
+.shell .card,
+.shell .fgGear,
+.jrGrid button {
+  transition:
+    background-color 0.16s,
+    border-color 0.16s,
+    color 0.16s,
+    box-shadow 0.18s,
+    transform 0.18s;
+}
+.shell .btn:hover:not(:disabled),
+.shell .card:hover {
+  border-color: #b09af673;
+}
+.shell .primary {
+  background: linear-gradient(105deg, #d2c5ff, #bda4ff);
+  color: #21183b;
+}
+.shell .primary:hover:not(:disabled) {
+  background: #ddcfff;
+  box-shadow: 0 7px 22px #9a73ea26;
+}
+.shell :where(button, input, select, textarea, a):focus-visible {
+  outline: 2px solid #b59cff;
+  outline-offset: 2px;
+}
+.shell .primary:active:not(:disabled),
+.shell .btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+.shell .hero,
+.shell .panel,
+.jrBox,
+.fgBrowse > section,
+.fieldLoot {
+  border: 1px solid var(--border);
+  border-radius: var(--curve);
+}
+.shell .panel {
+  background: linear-gradient(110deg, #ffffff02, transparent), var(--panel);
+}
+.shell .hero:after {
+  background:
+    linear-gradient(90deg, #111727f7, #15192ad9 22%, #141b2b83 43%, transparent 74%),
+    linear-gradient(0deg, #0a101966, transparent 60%);
+}
+.shell .title h1 {
+  letter-spacing: 0.6px;
+}
+.shell .title {
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.shell .sectionTitle {
+  height: 65px;
+}
+.shell .sectionTitle h2 {
+  font-size: 17px;
+}
+.jrActions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.jrActions .btn {
+  height: 42px;
+  color: white;
+  backdrop-filter: blur(10px);
+  background: #1114276e;
+}
+.journeyPage .title select {
+  max-width: 180px;
+}
+.jrHero {
+  background: #1c2336;
+  isolation: isolate;
+  position: relative;
+  border-radius: var(--curve);
+  min-height: 214px;
+  display: flex;
+  align-items: center;
+  padding: 30px 34px;
+  overflow: hidden;
+}
+.jrHero > .cover {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+}
+.jrHero > .cover img {
+  object-position: center 38%;
+}
+.jrHero:before {
+  position: absolute;
+  content: '';
+  inset: 0;
+  background: linear-gradient(90deg, #101830f7, #10172ae6 26%, #10183866 65%, transparent);
+  z-index: -1;
+}
+.jrHero > div:last-child {
+  max-width: 70%;
+}
+.jrHero h2 {
+  font-size: clamp(21px, 2vw, 30px);
+  margin: 8px 0 4px;
+  line-height: 1.35;
+}
+.jrHero .actions {
+  margin-top: 22px;
+}
+.jrHero .btn {
+  background: #1a1d2c95;
+}
+.jrProgress,
+.jrActions,
+.fgHeading,
+.fgChips,
+.fgJump,
+.fgGear,
+.jrGrid button,
+.jrItem,
+.fgBar,
+.jrStages > div,
+.fieldLoot summary,
+.fgFacts h3,
+.hudModes,
+.hudConfig summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.jrProgress {
+  padding: 14px 18px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  margin-top: 10px;
+  border-radius: 9px;
+  color: #d6dcf2;
+  font-size: 13px;
+}
+.jrProgress progress {
+  flex: 1;
+  min-width: 54px;
+  height: 6px;
+  border: none;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.jrProgress progress::-webkit-progress-bar {
+  background: #32394c;
+}
+.jrProgress progress::-webkit-progress-value {
+  background: linear-gradient(90deg, #b49cff, #86e0d0);
+}
+.jrStages {
+  padding: 7px 0;
+  max-height: 310px;
+  overflow: auto;
+}
+.jrStages > div {
+  border-bottom: 1px solid var(--border);
+  padding: 3px 0;
+}
+.jrStages button {
+  color: #c9d3e7;
+  text-align: left;
+}
+.jrStages [aria-pressed='true'] {
+  color: var(--mint);
+}
+.jrColumns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(255px, 1fr);
+  gap: var(--gap);
+}
+.jrGrid,
+.fgGrid,
+.fgBosses,
+.hudTarget {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.jrGrid button,
+.fgGear,
+.fgBosses button,
+.jrBox,
+.jrItem {
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--panel);
+  min-width: 0;
+  text-align: left;
+}
+.jrGrid button {
+  overflow: hidden;
+  padding: 0 13px 0 0;
+  gap: 12px;
+}
+.jrGrid button > .cover {
+  position: relative;
+  flex: none;
+  width: 28%;
+  height: 75px;
+}
+.jrGrid button svg,
+.fgJump svg,
+.fgJump small,
+.fgBosses svg,
+.hudModes small,
+.hudConfig summary small,
+.fgBar label,
+.fieldLoot summary small {
+  margin-left: auto;
+  flex: none;
+  color: var(--faint);
+}
+.jrGrid small,
+.jrItem small,
+.fgGear small {
+  margin-top: 3px;
+}
+.jrItem {
+  padding: 10px;
+  width: 100%;
+  margin-top: 8px;
+}
+.jrItem .thumb,
+.fgGear .thumb {
+  width: 42px;
+  height: 42px;
+  flex: none;
+}
+.jrItem span,
+.fgGear span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.jrItem small {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.jrBox {
+  padding: 16px;
+}
+.jrBox p,
+.fgFacts p,
+.fgBrowse p {
+  color: #b7c1d6;
+  font-size: 13px;
+  line-height: 1.75;
+  margin: 0 0 11px;
+}
+.journeyPage input {
+  width: 100%;
+}
+.fgBrowse {
+  display: grid;
+  grid-template-columns: minmax(187px, 22%) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.fgRail {
+  position: sticky;
+  top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  max-height: calc(100vh - 115px);
+  overflow: auto;
+}
+.fgRail input {
+  margin-bottom: 5px;
+  position: sticky;
+  top: 0;
+  background: var(--panel);
+  width: 100%;
+}
+.fgRail button {
+  display: flex;
+  justify-content: space-between;
+  gap: 5px;
+  padding: 10px 11px;
+  border-radius: 6px;
+  text-align: left;
+}
+.fgBrowse > section {
+  padding: 20px;
+  background: var(--panel);
+}
+.fgHeading {
+  justify-content: space-between;
+}
+.fgHeading h2 {
+  font-size: 23px;
+  margin-top: 5px;
+}
+.fgBosses {
+  margin: 18px 0 26px;
+  gap: 6px;
+}
+.fgBosses button,
+.fgGear {
+  padding: 9px 11px;
+  font-size: 13px;
+  background: var(--inset);
+}
+.fgBosses span {
+  font-size: 11px;
+  color: var(--mint);
+  margin-right: 9px;
+}
+.fgBosses svg {
+  float: right;
+}
+.fgChips,
+.fgBar,
+.hudModes {
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 10px 0;
+}
+.fgChips button,
+.fgBar button,
+.hudModes button {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 10px;
+  font-size: 12px;
+  background: #abbded06;
+}
+.fgRail [aria-pressed='true'],
+.fgChips [aria-pressed='true'],
+.fgBar [aria-pressed='true'],
+.hudModes [aria-pressed='true'] {
+  color: #ddd2ff;
+  background: #ad95ff22;
+  border-color: #b49cff55;
+}
+.fgGrid {
+  margin-bottom: 14px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 208px), 1fr));
+}
+.fgGear {
+  flex-wrap: wrap;
+  row-gap: 3px;
+}
+.fgGear span {
+  flex: 1;
+}
+.fgBar label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+}
+.fgBar input {
+  accent-color: var(--pale);
+  width: auto;
+  height: auto;
+}
+.fgJump {
+  color: #c6d3e6;
+  text-align: left;
+  font-size: 13px;
+  border-bottom: 1px solid var(--border);
+  padding: 9px 1px;
+  width: 100%;
+}
+.fgJump:hover {
+  color: var(--mint);
+}
+.fieldLoot {
+  background: #18233280;
+  padding: 11px 14px;
+  margin-bottom: 13px;
+}
+.fieldLoot summary,
+.hudConfig summary {
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 560;
+}
+.fieldLoot summary:after,
+.hudConfig summary:after {
+  content: '⌄';
+  font-size: 14px;
+  color: var(--pale);
+}
+.fieldLoot[open] summary:after,
+.hudConfig details[open] summary:after {
+  transform: rotate(180deg);
+}
+.fgFacts > div {
+  border-left: 2px solid #92dcd2;
+  background: #93d4e20a;
+  padding: 12px 15px;
+  margin: 13px 0;
+  font-size: 13px;
+}
+.fgFacts h3 {
+  color: #abebe0;
+  font-size: 14px;
+  margin-bottom: 5px;
+}
+.fgStamp,
+.perkNumbers > div > span {
+  display: inline-block;
+  font-size: 12px;
+  color: #b5ecde;
+  margin: 3px 5px 3px 0;
+  padding: 4px 8px;
+  border-radius: 5px;
+  background: #83e6cb10;
+}
+.perkNumbers section {
+  font-size: 12px;
+  color: #ccd5e9;
+  white-space: normal;
+}
+.perkNumbers section p {
+  margin: 0.35em 0;
+  line-height: 1.55;
+  word-break: normal;
+}
+.perkNumbers .link,
+.fgTable .link {
+  font-size: 12px;
+}
+.hudConfig {
+  border: 0;
+  margin: 13px 0 0;
+  padding: 0;
+  min-width: 0;
+}
+.hudConfig details {
+  border-top: 1px solid var(--border);
+  margin-top: 14px;
+  padding-top: 12px;
+}
+.hudTarget {
+  margin: 14px 0;
+}
+.hudTarget select {
+  width: 100%;
+  min-width: 0;
+}
+.hudTarget input[hidden] {
+  display: none;
+}
+.hudModes > span {
+  margin-right: 8px;
+  font-size: 13px;
+}
+.shell
+  :is(
+    .fgChips button,
+    .fgRail button,
+    .fgGear,
+    .jrGrid button,
+    .jrItem,
+    .hudModes button,
+    .fgBosses button
+  ):hover {
+  color: #fff;
+  border-color: #b69ff95e;
+  background: #9981dc26;
+}
+@media (max-width: 1090px) {
+  .jrGrid {
+    grid-template-columns: 1fr;
+  }
+  .jrGrid button > .cover {
+    width: 23%;
+    height: 57px;
+  }
+  .jrHero > div:last-child {
+    max-width: 88%;
+  }
+  .fgBosses {
+    grid-template-columns: 1fr;
+  }
+  .shell .title h1 {
+    font-size: 23px;
+  }
+  .shell .title {
+    gap: 8px;
+  }
+}
+@media (max-width: 620px) {
+  .fieldLoot {
+    padding: 9px 10px;
+  }
+  .fieldLoot summary small {
+    font-size: 10px;
+  }
+  .fgFacts > div {
+    padding: 10px;
+  }
+  .fgGrid {
+    grid-template-columns: 1fr;
+  }
+  .fgChips button {
+    padding: 4px 7px;
+  }
+  .fgJump {
+    font-size: 12px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.reduce) .shell:not(.compact) main .bounds:not([hidden]) > div:first-child,
+  body:not(.reduce) .fgBrowse > section,
+  body:not(.reduce) .jrStages,
+  body:not(.reduce) .fgTable {
+    animation: fadeIn 0.22s ease-out;
+  }
+  body:not(.reduce) .shell:not(.compact) .card:hover,
+  body:not(.reduce) .jrGrid button:hover {
+    transform: translateY(-2px);
+  }
+}

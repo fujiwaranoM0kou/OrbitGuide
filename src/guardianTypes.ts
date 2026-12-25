@@ -1,4 +1,6 @@
 export type Activity = {
+  role?: string
+  mintedAt?: string
   name: string
   hash: number
   mode?: string
@@ -15,7 +17,45 @@ export type HistoryEntry = Activity & {
   instanceId?: string
 }
 
+export type RollStatus =
+  'god' | 'keep' | 'core' | 'reference' | 'miss' | 'unlisted' | 'review' | 'protected' | 'incomplete'
+export type RollMode = 'pve' | 'pvp' | 'any'
+export type RollSource = {
+  title: string
+  origin: string
+  modes: RollMode[]
+  god: RollMode[]
+  tier?: string
+  priority?: string
+}
+export type RollMatch = {
+  level: RollStatus
+  source: RollSource
+  line: number
+  list: 'dim' | 'aegis'
+  mode: RollMode
+  perks: { name: string; hash: number; state: 'active' | 'available' | 'missing' }[]
+}
+export type Roll = {
+  status: RollStatus
+  compareTo?: string
+  examples?: RollMatch[]
+  negative?: { source: RollSource; line: number }
+}
+export type WishInfo = {
+  source: string
+  revision: string
+  aegis: string
+  positive: number
+  negative: number
+  activeOnly: boolean
+}
+
 export type OwnedItem = {
+  gearTier?: number | null
+  socketColumns?: import('./vaultRules').PerkColumn[]
+  activeOnly?: boolean
+  roll?: Roll
   hash: number
   instanceId: string
   name: string
@@ -26,6 +66,9 @@ export type OwnedItem = {
   equipped: boolean
   locked: boolean
   lockable?: boolean
+  transferStatus?: number | null
+  slotCapacity?: number | null
+  canEquip?: boolean | null
   quest?: boolean
   tracked?: boolean
   tags: string[]
@@ -50,9 +93,13 @@ export type GuardianCharacter = {
 }
 
 export type Profile = {
+  wishlist?: WishInfo
+  wishlistError?: string
   updatedAt?: string
   loadouts?: { index: number; items: string[] }[]
   inventoryWarning?: string
+  vaultUsed?: number
+  vaultCapacity?: number
   characters: GuardianCharacter[]
   characterId: string
   items: OwnedItem[]

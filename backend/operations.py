@@ -74,6 +74,206 @@ def query(client, action, values):
     return text
 
 
+def _batch_plan(profile, member, arg):
+    """Rebuild an entire preview from authenticated instances before the first POST."""
+    if not isinstance(arg, dict) or arg.get("op") not in ("move", "lock", "unlock"):
+        raise Problem("未知的批量操作。")
+    op = arg["op"]
+    target = arg.get("target")
+    picked = arg.get("items")
+    if (
+        not isinstance(picked, list)
+        or not picked
+        or len(picked) > len(profile["items"])
+    ):
+        raise Problem("请重新选择需要操作的物品。")
+    if arg.get("characterId") != profile["characterId"]:
+        raise Problem("当前角色已变化，请重新预览。")
+    if op == "move" and not isinstance(target, str):
+        raise Problem("请选择目的地。")
+    lookup = {i["instanceId"]: i for i in profile["items"] if i["instanceId"]}
+    requested = []
+    seen = set()
+    for item in picked:
+        iid = item.get("instanceId") if isinstance(item, dict) else None
+        row = lookup.get(iid) if isinstance(iid, str) else None
+        if not row or iid in seen or item.get("hash") != row["hash"]:
+            raise Problem("物品已变化或重复，请重新同步并预览。")
+        seen.add(iid)
+        requested.append((item, row))
+
+    # Withdraw before cross-character transfers to free a transit slot.
+    if op == "move":
+        requested.sort(key=lambda pair: pair[1]["location"] != "仓库")
+    current = dict(profile)
+    current["items"] = [dict(i) for i in profile["items"]]
+    simulated = {i["instanceId"]: i for i in current["items"] if i["instanceId"]}
+    calls = []
+    lines = []
+    characters = {
+        ch["id"]: ch["role"] + " · " + ch["id"][-4:] for ch in profile["characters"]
+    }
+    characters["vault"] = "保险库"
+    for item, row in requested:
+        iid = row["instanceId"]
+        steps, _ = equipment_plan(
+            current,
+            member,
+            "vault",
+            {
+                "instanceId": iid,
+                "location": item.get("location"),
+                "source": item.get("source"),
+                "op": op,
+                "target": target,
+            },
+        )
+        source = item["source"]
+        if op == "move":
+            if not current.get("vaultCapacity") and source != "vault":
+                raise Problem("保险库容量未知，无法验证批量转移。")
+            if target != "vault" and (
+                not row.get("slotCapacity") or not row.get("slot")
+            ):
+                raise Problem("无法核对目标背包的部位容量。")
+            current["vaultUsed"] += int(target == "vault") - int(source == "vault")
+            simulated[iid].update(
+                location="仓库" if target == "vault" else "背包",
+                characterId=None if target == "vault" else target,
+            )
+        calls.extend(steps)
+        lines.append(f'{row["name"]} · {characters[source]} · 实例 {iid}')
+    label = {"move": "转移", "lock": "锁定", "unlock": "解除锁定"}[op]
+    if op == "move":
+        label += "到" + characters[target]
+    text = [
+        f'{member["platform"]} · {member["name"]}',
+        f"按预览{label} {len(lines)} 件物品",
+    ]
+    text.extend(lines[:10])
+    if len(lines) > 10:
+        text.append(f"另有 {len(lines)-10} 件，详见批量操作预览。")
+    text.append(f"共 {len(calls)} 次请求。失败即停止，已完成的操作会保留。")
+    if len(calls) > len(lines):
+        text.append("跨角色转移中断时物品可能停留在保险库。")
+    return calls, "\n".join(text)
+
+
+def equipment_plan(profile, member, action, arg):
+    """Resolve a confirmed operation. Moving between guardians takes two requests."""
+    if action == "vaultBatch":
+        return _batch_plan(profile, member, arg)
+    if action != "vault":
+        path, body, message = item_change(profile, member, action, arg)
+        return [(path, body)], message
+    if not isinstance(arg, dict):
+        raise Problem("请选择保险库中的具体物品。")
+    iid = arg.get("instanceId")
+    row = next((i for i in profile["items"] if i["instanceId"] == iid), None)
+    if (
+        not iid
+        or iid == "0"
+        or not row
+        or row["quantity"] != 1
+        or row["category"] not in ("武器", "装备")
+    ):
+        raise Problem("只支持操作单件武器和护甲，请重新同步库存。")
+    roster = {c["id"]: c for c in profile["characters"]}
+    source = "vault" if row["location"] == "仓库" else row.get("characterId")
+    if (
+        source != arg.get("source")
+        or row["location"] != arg.get("location")
+        or (source != "vault" and source not in roster)
+    ):
+        raise Problem("物品位置已经变化，请同步库存。")
+    op = arg.get("op")
+    if op in ("lock", "unlock", "equip", "pull"):
+        cid = profile["characterId"] if source == "vault" else source
+        if op == "equip" and row.get("canEquip") is False:
+            raise Problem("Bungie 标记此物品当前无法穿戴。")
+        path, body, message = item_change(
+            {**profile, "characterId": cid}, member, op, iid
+        )
+        return [(path, body)], message + "\n角色编号末四位 " + cid[-4:]
+    target = arg.get("target")
+    if (
+        op != "move"
+        or not isinstance(target, str)
+        or target == source
+        or (target != "vault" and target not in roster)
+    ):
+        raise Problem("请选择其他角色或保险库作为目的地。")
+    if (
+        row["location"] not in ("背包", "仓库")
+        or row.get("equipped")
+        or row.get("transferStatus") != 0
+    ):
+        raise Problem("该物品已装备或不可转移。请在游戏内检查。")
+    if profile.get("vaultUsed") is None:
+        raise Problem("未能读取保险库，暂时无法转移。")
+    if (
+        source != "vault"
+        and profile.get("vaultCapacity")
+        and profile["vaultUsed"] >= profile["vaultCapacity"]
+    ):
+        raise Problem("保险库已满，请先腾出一格。")
+    if target != "vault" and row.get("slotCapacity") and row["slot"]:
+        used = sum(
+            i["location"] in ("背包", "已装备")
+            and i["characterId"] == target
+            and i["slot"] == row["slot"]
+            for i in profile["items"]
+        )
+        if used >= row["slotCapacity"]:
+            raise Problem("目标角色的" + row["slot"] + "已满，请先腾出位置。")
+
+    def character(cid):
+        c = roster[cid]
+        return f"{c['role']} · {c['race']} · 尾号 {cid[-4:]}"
+
+    calls = []
+    route = []
+
+    def transfer(cid, to_vault):
+        calls.append(
+            (
+                "/Destiny2/Actions/Items/TransferItem/",
+                {
+                    "membershipType": member["type"],
+                    "characterId": cid,
+                    "itemId": iid,
+                    "itemReferenceHash": row["hash"],
+                    "stackSize": 1,
+                    "transferToVault": to_vault,
+                },
+            )
+        )
+
+    if source != "vault":
+        transfer(source, True)
+        route.append(character(source))
+    route.append("保险库")
+    if target != "vault":
+        transfer(target, False)
+        route.append(character(target))
+    message = (
+        member["platform"]
+        + " · "
+        + member["name"]
+        + "\n转移「"
+        + row["name"]
+        + "」\n"
+        + " → ".join(route)
+        + "\n实例 "
+        + iid
+        + "\n"
+        + " · ".join(row["perks"][:6])
+    )
+    if len(calls) == 2:
+        message += "\n将依次存入、取出。第二步失败时物品可能留在保险库。"
+    return calls, message
+
+
 def item_change(profile, member, action, arg):
     """Resolve every ID and field against the current authenticated inventory."""
     cid = profile["characterId"]

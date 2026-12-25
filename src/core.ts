@@ -2,6 +2,11 @@ import { pinyin } from 'pinyin-pro'
 
 export type Link = { title: string; url: string }
 export type Item = {
+  assignments?: string[]
+  managed?: boolean
+  pointers?: Record<string, { url: string; quote: string; part: number }>
+  route?: string
+  jump?: number
   id: string
   title: string
   category: string
@@ -57,7 +62,7 @@ export type Shop = {
   items: Goods[]
 }
 export type Market = { updatedAt: string; shops: Shop[] }
-export type MarketState = { market?: Market; busy: boolean; error: string }
+export type MarketState = { cached?: boolean; market?: Market; busy: boolean; error: string }
 export type Plan = {
   id: string
   name: string
@@ -70,6 +75,9 @@ export type Plan = {
   note: string
 }
 export const defaults = {
+  widgets: 'Alt+H',
+  hudEdit: 'Ctrl+Alt+H',
+  assistant: 'Alt+J',
   toggle: 'Alt+G',
   search: 'Alt+Q',
   lock: 'Alt+L',
@@ -77,6 +85,10 @@ export const defaults = {
   next: 'Alt+PageDown',
 }
 export type Data = {
+  autoRoute: boolean
+  localSearch: boolean
+  vaultViews?: Record<string, string>
+  vaultMarks: Record<string, string>
   keys: typeof defaults
   tiers: Record<string, string>
   favs: string[]
@@ -85,11 +97,18 @@ export type Data = {
   reduce: boolean
   custom: Item[]
   plans: Plan[]
+  checks: string[]
+  cues: Record<string, string>
+  opacity: number
   progress: Record<string, number>
   scale: number
 }
 export const empty: Data = {
+  autoRoute: true,
+  localSearch: true,
   keys: defaults,
+  vaultViews: {},
+  vaultMarks: {},
   tiers: {},
   favs: [],
   recent: [],
@@ -97,6 +116,9 @@ export const empty: Data = {
   reduce: false,
   custom: [],
   plans: [],
+  checks: [],
+  cues: {},
+  opacity: 86,
   progress: {},
   scale: 1,
 }
@@ -271,13 +293,19 @@ export function search(items: Item[], q: string, favs: string[] = [], limit = 10
     .map((i) => i.t)
 }
 export const names: Record<string, string> = {
+  assistant: '攻略助手',
+  services: '服务中心',
   home: '探索首页',
+  journey: '成长路线',
   guardian: '我的守护者',
+  vault: '保险库',
   world: '世界动态',
   api: '接口中心',
   shop: '商店轮换',
   build: '配装攻略',
   guide: '关卡攻略',
+  routes: '副本导航',
+  discovery: '攻略更新',
   atlas: '游戏图鉴',
   lab: '配装实验室',
   fav: '我的收藏',
@@ -419,6 +447,7 @@ export function videoEmbed(url: string) {
           bv +
           '&page=' +
           (Number(u.searchParams.get('p')) || 1) +
+          (/^\d{1,6}$/.test(u.searchParams.get('t') || '') ? '&t=' + u.searchParams.get('t') : '') +
           '&autoplay=0&danmaku=0'
         )
     }
@@ -428,7 +457,10 @@ export function videoEmbed(url: string) {
         : /(^|\.)youtube\.com$/.test(u.hostname)
           ? u.searchParams.get('v')
           : ''
-    if (yt && /^[a-zA-Z0-9_-]{11}$/.test(yt)) return 'https://www.youtube-nocookie.com/embed/' + yt
+    if (yt && /^[a-zA-Z0-9_-]{11}$/.test(yt)) {
+      const start = u.searchParams.get('t')?.match(/^(\d{1,6})s?$/)?.[1]
+      return 'https://www.youtube-nocookie.com/embed/' + yt + (start ? '?start=' + start : '')
+    }
   } catch {}
   return ''
 }

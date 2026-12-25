@@ -3,8 +3,10 @@ import shutil
 import sys
 from pathlib import Path
 
-dest = Path("release/OrbitGuide/licenses")
+app_dir = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("release/OrbitGuide")
+dest = app_dir / "licenses"
 dest.mkdir(exist_ok=True)
+shutil.copy2("public/aegis/LICENSE.txt", dest / "JxP-Aegis.txt")
 for other in Path("public/licenses").glob("*txt"):
     shutil.copy2(other, dest)
 for pkg in md.distributions():

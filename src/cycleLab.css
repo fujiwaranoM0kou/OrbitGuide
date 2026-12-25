@@ -1,0 +1,333 @@
+.cycleLab {
+  --cy-teal: #80ded4;
+  --cy-block: #181d2a;
+  --cy-fade: #a1abc2;
+}
+.lab .cycleHead,
+.cycleAdd,
+.cycleSequence,
+.cycleName,
+.cycleSeek,
+.cycleTools,
+.cycleMode,
+.cycleStart,
+.cycleResult {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.lab .cycleHead {
+  gap: 12px 17px;
+  align-items: flex-end;
+  background: linear-gradient(115deg, #211e35, var(--bg2) 58%);
+}
+.cycleHead > label:not(.labInfinite) {
+  max-width: 128px;
+  min-width: 80px;
+  flex: 1;
+}
+.lab .cycleHead p {
+  width: 100%;
+  margin: 0;
+  color: var(--cy-fade);
+}
+.cycleMode {
+  border-radius: 9px;
+  padding: 3px;
+  background: #0c0f19;
+  border: 1px solid var(--border);
+  gap: 1px;
+}
+.cycleMode button {
+  padding: 6px 15px;
+  border-radius: 6px;
+  color: #a7aec5;
+  font-weight: 600;
+}
+.cycleMode button[aria-pressed='true'] {
+  color: #e0d4ff;
+  background: #463960;
+}
+.cycleMode button:last-child[aria-pressed='true'] {
+  background: #244a4b;
+  color: #b9f9ed;
+}
+.cycleAdd {
+  margin-top: 14px;
+  gap: 6px;
+}
+.lab .cycleAdd button {
+  padding: 6px 9px;
+  font-size: 13px;
+  gap: 5px;
+}
+.cycleLab small,
+.cycleLegend,
+.cycleRows > div {
+  color: var(--cy-fade);
+  font-size: 12px;
+}
+.lab .cycleStart {
+  padding: 16px 12px;
+  color: var(--cy-teal);
+  margin-top: 15px;
+  border-radius: 8px;
+  background: #75e1d009;
+  border: 1px dashed #80ded43a;
+}
+.cycleSequence {
+  margin: 16px 0 12px;
+  gap: 6px;
+}
+.cycleSequence button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 8px 10px;
+  background: var(--cy-block);
+  font-size: 13px;
+  text-align: left;
+}
+.cycleSequence b {
+  font-size: 12px;
+  color: var(--cy-fade);
+}
+.cycleSequence button[aria-pressed='true'] {
+  color: #e9e4ff;
+  background: #342e4d;
+  border-color: #b698ffa0;
+}
+.cycleTools {
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+}
+.cycleTools small {
+  margin-left: auto;
+}
+.lab .cycleTools label {
+  white-space: nowrap;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.lab .cycleTools input[type='number'] {
+  margin: 0;
+  width: 70px;
+  padding: 7px;
+}
+.lab .cycleTools button {
+  padding: 7px 10px;
+}
+.cycleName {
+  gap: 12px;
+}
+.cycleName > svg {
+  color: var(--pale);
+}
+.cycleName .thumb {
+  height: 42px;
+  width: 42px;
+}
+.cycleInputs {
+  display: grid;
+  margin: 14px 0 7px;
+  grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
+  gap: 12px;
+  align-items: end;
+}
+.lab .cycleInputs input[type='text'] {
+  display: block;
+  width: 100%;
+  font-size: 13px;
+  padding: 8px 9px;
+  margin-top: 6px;
+}
+.lab .cycleEditor p,
+.lab .cycleReport p {
+  font-size: 12px;
+  color: var(--cy-fade);
+}
+.lab .cycleEditor .cycleDetail {
+  color: var(--cy-teal);
+}
+.lab .cycleLab p.warn,
+.cycleMessage {
+  color: #efc388;
+}
+.lab .cycleEditor details {
+  border-top: 1px solid var(--border);
+  margin-top: 12px;
+  padding-top: 12px;
+}
+.cycleEditor details summary {
+  user-select: none;
+}
+.cycleEditor summary span {
+  float: right;
+  font-size: 12px;
+  color: var(--cy-fade);
+}
+.cycleResult {
+  color: var(--cy-teal);
+  font-size: 13px;
+  padding: 8px 0;
+}
+.cycleScores,
+.cycleContributions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(138px, 1fr));
+  gap: 10px;
+  margin: 14px 0;
+}
+.cycleScores {
+  padding: 14px 16px;
+  border-radius: 9px;
+  background: linear-gradient(100deg, #152e34, #1b2536 68%);
+}
+.cycleScores b {
+  font-size: 19px;
+  color: #edf6ff;
+  display: block;
+  overflow-wrap: anywhere;
+}
+.cycleScores > div:first-child b {
+  color: var(--cy-teal);
+}
+.cycleContributions {
+  grid-template-columns: repeat(auto-fit, minmax(225px, 1fr));
+}
+.cycleContributions button {
+  display: block;
+  border-radius: 8px;
+  background: var(--cy-block);
+  padding: 12px;
+  text-align: left;
+  min-width: 0;
+  border: 1px solid var(--border);
+}
+.cycleContributions button[aria-pressed='true'] {
+  border-color: #89d7cfb5;
+}
+.cycleJump {
+  margin-left: auto;
+}
+@container (min-width:670px) {
+  .cycleInputs {
+    grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  }
+}
+.cycleContributions button > div:first-child {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+}
+.cycleContributions strong {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.cycleContributions button > div > span {
+  color: var(--cy-teal);
+  overflow-wrap: anywhere;
+}
+.cycleLegend {
+  margin-top: 20px;
+}
+.cycleBars {
+  height: 104px;
+  display: flex;
+  gap: 1px;
+  margin: 14px 0 4px;
+  background: linear-gradient(180deg, #ffffff10 1px, transparent 1px) 0 0/100% 25%;
+  border-bottom: 1px solid var(--border);
+}
+.cycleBars button {
+  display: flex;
+  align-items: end;
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border-radius: 0;
+}
+.cycleBars button i {
+  display: block;
+  width: 100%;
+  background: var(--pale);
+  opacity: 0.8;
+  border-radius: 3px 3px 0 0;
+}
+.cycleBars button:is(.selected, :hover:not(:disabled)) {
+  background: #ffffff29;
+}
+.cycleBars button.selected i {
+  opacity: 1;
+  outline: 1px solid #ffffff99;
+}
+.cycleSeek {
+  margin: 5px 0;
+  gap: 12px;
+}
+.lab .cycleSeek input[type='range'] {
+  width: auto;
+  min-width: 0;
+  flex: 1;
+  padding: 0;
+  cursor: pointer;
+  accent-color: var(--accent);
+}
+.cycleRows > * {
+  display: grid;
+  grid-template-columns: 0.8fr 2fr 1fr 1fr;
+  gap: 6px;
+  border-top: 1px solid var(--border);
+  padding: 8px;
+  width: 100%;
+  font-size: 13px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.cycleRows > button[aria-pressed='true'] {
+  background: #ae96ff15;
+  box-shadow: inset 2px 0 var(--accent);
+}
+.cycleRows span:nth-child(n + 3) {
+  text-align: right;
+}
+@container (max-width: 780px) {
+  .lab .cycleEditor .actions {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .lab .cycleHead {
+    gap: 10px;
+  }
+  .cycleTools small {
+    margin: 0;
+  }
+  .cycleMode button {
+    padding-inline: 10px;
+  }
+}
+@container (max-width:640px) {
+  .cycleScores {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container (max-width:500px) {
+  .cycleEditor summary span {
+    float: none;
+    display: block;
+    padding: 4px 0 0 15px;
+  }
+  .cycleRows > * {
+    font-size: 11px;
+  }
+  .cycleContributions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -1,0 +1,70 @@
+.guideHealth {
+  margin: 12px 0 16px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  padding: 13px 17px;
+  background: var(--bg2);
+}
+.guideHealth .btn,
+.guideHealth .link,
+.guideHealth select,
+.guideHealth .ghToggle {
+  font-size: 12px;
+}
+.guideHealth .btn {
+  padding: 6px 11px;
+}
+.guideHealth .btn[aria-pressed='true'],
+.guideHealth > .wkHead > svg {
+  color: var(--pale);
+}
+.guideHealth .ghToggle {
+  border-radius: 6px;
+  background: #ffffff0a;
+  color: #b4bed7;
+  padding: 4px 7px;
+}
+.guideHealth .ghToggle[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+.guideHealth .ghToggle.flagged {
+  background: #e1b87518;
+  color: #edcd92;
+}
+.guideHealth > small,
+.guideHealth article > small {
+  margin-top: 6px;
+}
+.guideHealth .ghTools,
+.guideHealth article {
+  border-top: 1px solid var(--border);
+  margin-top: 12px;
+  padding-top: 12px;
+}
+.guideHealth .ghTools .grow {
+  flex: 1 1 290px;
+  line-height: 1.7;
+}
+.guideHealth article {
+  user-select: text;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.guideHealth article p {
+  margin: 5px 0;
+  color: #c3cbdb;
+}
+.guideHealth .ghKind {
+  color: #b1cefd;
+  font-size: 12px;
+}
+.guideHealth .gh-missing {
+  color: #ffa397;
+}
+.guideHealth :is(.gh-renamed, .gh-version) {
+  color: #f2cb7d;
+}
+.guideHealth > .link,
+.guideHealthError {
+  margin: 12px 0 0;
+}

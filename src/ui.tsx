@@ -30,7 +30,7 @@ export type Ctx = {
   shopQuery: string
   setShop: (s: string) => void
   nav: (s: string) => void
-  open: (item: Item) => void
+  open: (item: Item, itemHash?: number) => void
   edit: (t?: Item) => void
   overlay: (id?: string) => void
   save: <K extends keyof Data>(k: K, v: Data[K]) => Promise<void>
@@ -70,7 +70,7 @@ export function Keys({ value }: { value: string }) {
 }
 export function LinkBtn({ url, children }: { url: string; children: ReactNode }) {
   return (
-    <button className="link" onClick={() => external(url)}>
+    <button type="button" className="link" onClick={() => external(url)}>
       {children}
       <ArrowUpRight size={15} />
     </button>

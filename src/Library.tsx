@@ -16,9 +16,12 @@ import {
 } from 'lucide-react'
 import { type Item, art, search, videoEmbed, category, rpc, tiers, tierOrder, publishedOrder } from './core'
 import { Card, Chips, Cover, Empty, Favorite, Icon, LinkBtn, Row, Title, useApp } from './ui'
+import { PerkPools, PerkSearch, perkFilter, usePools } from './PerkPools'
 
+import { FieldDetails, FieldBrowser } from './FieldGuide'
 export function Library() {
-  const { page, atlas, guides, all, open, edit, data, save } = useApp()
+  const [field, showField] = useState(false)
+  const { page, atlas, guides, all, open, edit, data, save, nav } = useApp()
   const history = page === 'recent' || page === 'fav'
   const codex = page === 'atlas'
   const [cat, setCat] = useState('全部'),
@@ -30,6 +33,13 @@ export function Library() {
   const [order, orderBy] = useState('最新发布')
   const [mark, chooseTier] = useState('全部')
   const sourced = !codex && !history
+  const canFilterPerks = codex && (cat === '武器' || cat === '装备')
+  const [perkQuery, setPerkQuery] = useState('')
+  const pools = usePools(canFilterPerks)
+  const matchPool = useMemo(
+    () => (canFilterPerks && pools && perkQuery.trim() ? perkFilter(pools, perkQuery) : undefined),
+    [canFilterPerks, pools, perkQuery],
+  )
   const list = useMemo(
     () =>
       history
@@ -70,7 +80,7 @@ export function Library() {
   }, [filtered, cat])
   const results = useMemo(() => {
     const rows = search(
-      filtered.filter((t) => tag === '全部' || t.tags.includes(tag)),
+      filtered.filter((t) => (tag === '全部' || t.tags.includes(tag)) && (!matchPool || matchPool(t.id))),
       q,
       data.favs,
       Infinity,
@@ -82,7 +92,7 @@ export function Library() {
       if (!a.published || !b.published) return publishedOrder(a, b)
       return order === '最新发布' ? publishedOrder(a, b) : publishedOrder(b, a)
     })
-  }, [filtered, tag, q, data.favs, data.tiers, order, sourced])
+  }, [filtered, tag, q, data.favs, data.tiers, order, sourced, matchPool])
   function reset() {
     setLimit(48)
     setTag('全部')
@@ -92,16 +102,14 @@ export function Library() {
     <div>
       <Title
         page={page}
-        description={
-          codex
-            ? '收录 ' + atlas.length.toLocaleString() + ' 个条目，含历史版本。掉落和属性请以当前游戏内为准。'
-            : page === 'build'
-              ? '按职业、元素和发布日期浏览原作者的配装。旧版本效果请对照当前游戏。'
-              : page === 'guide'
-                ? '查看原站图文与视频。日期来自发布页面，个人 Tier 只保存在本机。'
-                : undefined
-        }
+        description={codex ? atlas.length.toLocaleString() + ' 条图鉴 · 含历史版本' : undefined}
       >
+        {codex && (
+          <button className="btn" onClick={() => showField(!field)}>
+            {field ? '返回图鉴' : '首领与掉落表'}
+            <ChevronRight size={16} />
+          </button>
+        )}
         {!history && !codex && (
           <button className="primary" onClick={() => edit()}>
             <Plus size={16} />
@@ -114,153 +122,181 @@ export function Library() {
           </button>
         )}
       </Title>
-      {list.length > 0 ? (
+      {codex && field ? (
+        <FieldBrowser />
+      ) : (
         <>
-          <div className="split wrap">
-            <Chips
-              arr={cats}
-              chosen={cat}
-              set={(c) => {
-                setCat(c)
-                reset()
-              }}
-            />
-            <div className="input filter">
-              <Search size={16} />
-              <input
-                placeholder="在此查找"
-                value={q}
-                onChange={(e) => {
-                  setQ(e.target.value)
-                  setLimit(48)
-                }}
-              />
-              {q && (
-                <button onClick={() => setQ('')}>
-                  <X size={15} />
-                </button>
-              )}
-            </div>
-          </div>
-          {sourced && (
-            <div className="source-controls">
-              <select
-                aria-label="排序方式"
-                value={order}
-                onChange={(e) => {
-                  orderBy(e.target.value)
-                  setLimit(48)
-                }}
-              >
-                {['最新发布', '最早发布', '我的 Tier', '相关度'].map((v) => (
-                  <option key={v}>{v}</option>
-                ))}
-              </select>
-              <select
-                aria-label="Tier 筛选"
-                value={mark}
-                onChange={(e) => {
-                  chooseTier(e.target.value)
-                  reset()
-                }}
-              >
-                {['全部', ...tiers, '未评级', '原作有标注'].map((m) => (
-                  <option key={m} value={m}>
-                    {m === '全部' ? '全部 Tier' : tiers.includes(m) ? '我的 ' + m : m}
-                  </option>
-                ))}
-              </select>
-              <small>
-                {list.filter((t) => t.video).length} 条视频 · {list.filter((t) => t.url && !t.video).length}{' '}
-                篇图文
-              </small>
+          {page === 'guide' && (
+            <div className="path-links">
+              <button className="btn" onClick={() => nav('routes')}>
+                按副本与主线步骤查看
+              </button>
+              <button className="btn" onClick={() => nav('puzzles')}>
+                解谜攻略
+              </button>
             </div>
           )}
-          <div className="filterTags">
-            {!history && !codex && (
-              <select
-                value={type}
-                onChange={(e) => {
-                  setType(e.target.value)
-                  reset()
-                }}
-              >
-                <option value="全部">全部形式</option>
-                <option>图文</option>
-                <option>有视频</option>
-                <option>我的攻略</option>
-              </select>
-            )}
-            {tags.length > 0 && (
-              <>
-                <button className={tag === '全部' ? 'lit' : ''} onClick={() => setTag('全部')}>
-                  全部标签
-                </button>
-                {tags.slice(0, expanded ? undefined : 9).map((v) => (
-                  <button
-                    className={v === tag ? 'lit' : ''}
-                    key={v}
-                    onClick={() => {
-                      setTag(tag === v ? '全部' : v)
+          {list.length > 0 ? (
+            <>
+              <div className="split wrap">
+                <Chips
+                  arr={cats}
+                  chosen={cat}
+                  set={(c) => {
+                    setCat(c)
+                    setPerkQuery('')
+                    reset()
+                  }}
+                />
+                <div className="input filter">
+                  <Search size={16} />
+                  <input
+                    placeholder="在此查找"
+                    value={q}
+                    onChange={(e) => {
+                      setQ(e.target.value)
+                      setLimit(48)
+                    }}
+                  />
+                  {q && (
+                    <button onClick={() => setQ('')}>
+                      <X size={15} />
+                    </button>
+                  )}
+                </div>
+              </div>
+              {canFilterPerks &&
+                (pools ? (
+                  <PerkSearch
+                    value={perkQuery}
+                    change={(v) => {
+                      setPerkQuery(v)
+                      setLimit(48)
+                    }}
+                  />
+                ) : pools === null ? (
+                  <small>本地词条索引读取失败，无法按词条筛选。</small>
+                ) : null)}
+              {sourced && (
+                <div className="source-controls">
+                  <select
+                    aria-label="排序方式"
+                    value={order}
+                    onChange={(e) => {
+                      orderBy(e.target.value)
                       setLimit(48)
                     }}
                   >
-                    {v}
-                  </button>
-                ))}
-                {tags.length > 9 && (
-                  <button onClick={() => setExpanded(!expanded)}>
-                    {expanded ? '收起' : '更多'} <SlidersHorizontal size={12} />
-                  </button>
-                )}
-              </>
-            )}
-            <small>{results.length} 条</small>
-          </div>
-          <div className={history ? 'list' : codex ? 'catalog' : 'cards library'}>
-            {results.slice(0, limit).map((t, i) =>
-              history ? (
-                <Row key={t.id} t={t} />
-              ) : codex ? (
-                <div className="entry" key={t.id}>
-                  <button onClick={() => open(t)}>
-                    <Icon item={t} />
-                    <div className="grow">
-                      <strong>{t.title}</strong>
-                      <small>
-                        {t.category} · {t.tags.slice(0, 3).join(' · ')}
-                      </small>
-                    </div>
-                  </button>
-                  <Favorite item={t} />
+                    {['最新发布', '最早发布', '我的 Tier', '相关度'].map((v) => (
+                      <option key={v}>{v}</option>
+                    ))}
+                  </select>
+                  <select
+                    aria-label="Tier 筛选"
+                    value={mark}
+                    onChange={(e) => {
+                      chooseTier(e.target.value)
+                      reset()
+                    }}
+                  >
+                    {['全部', ...tiers, '未评级', '原作有标注'].map((m) => (
+                      <option key={m} value={m}>
+                        {m === '全部' ? '全部 Tier' : tiers.includes(m) ? '我的 ' + m : m}
+                      </option>
+                    ))}
+                  </select>
                 </div>
-              ) : (
-                <Card key={t.id} t={t} i={i} />
-              ),
-            )}
-          </div>
-          {limit < results.length && (
-            <button className="btn load" onClick={() => setLimit(limit + 60)}>
-              加载更多 · 剩余 {results.length - limit} 条
-            </button>
+              )}
+              <div className="filterTags">
+                {!history && !codex && (
+                  <select
+                    value={type}
+                    onChange={(e) => {
+                      setType(e.target.value)
+                      reset()
+                    }}
+                  >
+                    <option value="全部">全部形式</option>
+                    <option>图文</option>
+                    <option>有视频</option>
+                    <option>我的攻略</option>
+                  </select>
+                )}
+                {tags.length > 0 && (
+                  <>
+                    <button className={tag === '全部' ? 'lit' : ''} onClick={() => setTag('全部')}>
+                      全部标签
+                    </button>
+                    {(expanded
+                      ? tags
+                      : [...new Set([...(tag !== '全部' ? [tag] : []), ...tags.slice(0, 5)])]
+                    ).map((v) => (
+                      <button
+                        className={v === tag ? 'lit' : ''}
+                        key={v}
+                        onClick={() => {
+                          setTag(tag === v ? '全部' : v)
+                          setLimit(48)
+                        }}
+                      >
+                        {v}
+                      </button>
+                    ))}
+                    {tags.length > 5 && (
+                      <button onClick={() => setExpanded(!expanded)}>
+                        {expanded ? '收起' : '更多标签'} <SlidersHorizontal size={12} />
+                      </button>
+                    )}
+                  </>
+                )}
+                <small>{results.length} 条</small>
+              </div>
+              <div className={history ? 'list' : codex ? 'catalog' : 'cards library'}>
+                {results.slice(0, limit).map((t, i) =>
+                  history ? (
+                    <Row key={t.id} t={t} />
+                  ) : codex ? (
+                    <div className="entry" key={t.id}>
+                      <button onClick={() => open(t)}>
+                        <Icon item={t} />
+                        <div className="grow">
+                          <strong>{t.title}</strong>
+                          <small>
+                            {t.category} · {t.tags.slice(0, 3).join(' · ')}
+                          </small>
+                        </div>
+                      </button>
+                      <Favorite item={t} />
+                    </div>
+                  ) : (
+                    <Card key={t.id} t={t} i={i} />
+                  ),
+                )}
+              </div>
+              {limit < results.length && (
+                <button className="btn load" onClick={() => setLimit(limit + 60)}>
+                  加载更多 · 剩余 {results.length - limit} 条
+                </button>
+              )}
+              {!results.length && <Empty>没有匹配项，试试减少筛选条件。</Empty>}
+            </>
+          ) : (
+            <Empty>
+              {history
+                ? page === 'fav'
+                  ? '在攻略或图鉴上点书签，即可在此找到它。'
+                  : '打开过的攻略和图鉴将按时间排列。'
+                : codex
+                  ? '正在加载图鉴…'
+                  : '暂无攻略'}
+            </Empty>
           )}
-          {!results.length && <Empty>没有匹配项，试试减少筛选条件。</Empty>}
         </>
-      ) : (
-        <Empty>
-          {history
-            ? page === 'fav'
-              ? '在攻略或图鉴上点书签，即可在此找到它。'
-              : '打开过的攻略和图鉴将按时间排列。'
-            : codex
-              ? '正在加载图鉴…'
-              : '暂无攻略'}
-        </Empty>
       )}
     </div>
   )
 }
-export function Reader({ t }: { t: Item }) {
+export function Reader({ t, ownedHash }: { t: Item; ownedHash?: number }) {
   const { data, mini, back, edit, overlay, save, step, setStep } = useApp()
   const [video, show] = useState('')
   const [reading, read] = useState(false)
@@ -306,12 +342,14 @@ export function Reader({ t }: { t: Item }) {
           返回
         </button>
         <div className="grow" />
-        {!mini && t.id.startsWith('u-') && (
+        {!mini && !t.managed && (t.id.startsWith('u-') || data.custom.some((g) => g.id === t.id)) && (
           <>
-            <button className="btn" onClick={() => edit(t)}>
-              <SquarePen size={15} />
-              编辑
-            </button>
+            {!t.assignments && (
+              <button className="btn" onClick={() => edit(t)}>
+                <SquarePen size={15} />
+                编辑
+              </button>
+            )}
             <button className="btn danger" onClick={() => (confirm ? void remove() : setConfirm(true))}>
               <Trash2 size={16} />
               {confirm ? '确认删除' : '删除'}
@@ -385,16 +423,22 @@ export function Reader({ t }: { t: Item }) {
         {t.kind && t.url && !t.video && (
           <section className="source-article">
             <div className="actions">
-              <button className="primary" onClick={() => read(!reading)}>
-                {reading ? '收起原文' : '阅读原文'}
-              </button>
+              {/^https:\/\/www\.(?:gamersky|vgover)\.com\//.test(t.url) && (
+                <button className="primary" onClick={() => read(!reading)}>
+                  {reading ? '收起原文' : '阅读原文'}
+                </button>
+              )}
               <LinkBtn url={t.url}>浏览器打开 · {t.sourceName}</LinkBtn>
             </div>
-            {reading && (
+            {reading && /^https:\/\/www\.(?:gamersky|vgover)\.com\//.test(t.url) && (
               <iframe
                 title="原站图文"
                 referrerPolicy="no-referrer"
-                sandbox="allow-scripts"
+                sandbox={
+                  t.url.startsWith('https://www.vgover.com/')
+                    ? 'allow-scripts allow-same-origin'
+                    : 'allow-scripts'
+                }
                 loading="lazy"
                 src={t.url}
               />
@@ -404,6 +448,10 @@ export function Reader({ t }: { t: Item }) {
         {!t.kind && (
           <>
             <p className="summary">{t.summary}</p>
+            {(t.category === '武器' || t.category === '装备') && (
+              <PerkPools key={t.id + '-' + ownedHash} id={t.id} ownedHash={ownedHash} />
+            )}
+            <FieldDetails key={t.id + '-' + ownedHash} item={t} hash={ownedHash} />
             <div className="stats">
               {t.details?.map((d, i) => (
                 <div key={i}>
