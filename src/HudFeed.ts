@@ -1,10 +1,14 @@
 import { useEffect, useState, useRef } from 'react'
 import { rpc, type Data, type Item } from './core'
 import { book, label, position, stepId } from './routeIndex'
+import { hudLinks, type HudLink } from './HudSources'
 import type { activityLocation } from './semantic'
 type Location = ReturnType<typeof activityLocation>
 type Pin = { key: string; step: number }
 export type Feed = {
+  reduce?: boolean
+  canMark?: boolean
+  links?: HudLink[]
   point?: string
   key?: string
   route?: string
@@ -20,7 +24,7 @@ export type Feed = {
   objective?: string
 }
 
-export function panelFeed(data: Data, live: Location, pin?: Pin, manual?: string): Feed {
+export function panelFeed(data: Data, live: Location, pin?: Pin, manual?: string, guides: Item[] = []): Feed {
   const path = pin ? book[pin.key] : data.autoRoute ? live?.path : undefined
   if (!path) return { source: '未固定关卡', body: '在副本导航选择攻略，再点「固定浮窗」。' }
   const { steps } = path
@@ -31,6 +35,7 @@ export function panelFeed(data: Data, live: Location, pin?: Pin, manual?: string
   const objective = hasStep ? steps[index] : undefined
   const summary = (v: typeof objective) => v?.mission || v?.text.split(/[。\n]/)[0].slice(0, 42)
   return {
+    links: hudLinks(path, objective, guides),
     key: path.key,
     point: objective ? stepId(path, objective) : undefined,
     route: path.name,
@@ -57,6 +62,8 @@ export function useHudFeed(
   active: Item | undefined,
   step: number,
   apply: (key: string, n: number) => void,
+  guides: Item[] = [],
+  setChecks?: (checks: string[]) => Promise<void>,
 ) {
   const [pin, setPin] = useState<Pin>()
   const [manual, setManual] = useState('')
@@ -72,7 +79,9 @@ export function useHudFeed(
       if (next !== pin.step) setPin({ ...pin, step: next })
     }
   }, [pin, data.progress])
-  const content = panelFeed(data, live, pin, manual)
+  const content = panelFeed(data, live, pin, manual, mini && enabled ? guides : [])
+  content.reduce = data.reduce
+  content.canMark = !!setChecks && !!content.point
   const signature = JSON.stringify(content)
   useEffect(() => {
     if (!enabled || !mini) return
@@ -81,7 +90,7 @@ export function useHudFeed(
   useEffect(() => {
     setManual('')
   }, [live?.key])
-  return (cmd: { op: string; pin?: Pin; index?: number }) => {
+  return (cmd: { op: string; pin?: Pin; index?: number; point?: string }) => {
     if (!mini) return
     if (cmd.op === 'clear') {
       start(false)
@@ -96,6 +105,17 @@ export function useHudFeed(
     } else if (cmd.op === 'widgets' || cmd.op === 'hudEdit') {
       start(true)
       if (!pin && active?.route && (!live || !data.autoRoute)) setPin({ key: active.route, step })
+    } else if (
+      cmd.op === 'mark' &&
+      content.point &&
+      setChecks &&
+      cmd.point === content.point &&
+      cmd.index === content.index
+    ) {
+      const id = content.point
+      void setChecks(
+        data.checks.includes(id) ? data.checks.filter((k) => k !== id) : [...data.checks, id],
+      ).catch(() => {})
     } else if (cmd.op === 'follow') {
       setPin(undefined)
       setManual('')

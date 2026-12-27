@@ -3,6 +3,8 @@
 import json, sqlite3, time
 from contextlib import closing, contextmanager
 from pathlib import Path
+from collections import defaultdict
+from urllib.parse import urlsplit
 
 if __package__:
     from . import guide_collect as c
@@ -155,13 +157,7 @@ class Library:
         with self.db() as db:
             db.execute("INSERT OR REPLACE INTO visits VALUES(?,?)", (k, time.time()))
 
-    def gaps(self):
-        present = set()
-        covered = set()
-        for r in self.rows():
-            if r["state"] in ("auto", "manual"):
-                present.add(r["route"])
-                covered.update((r["route"], s) for s in r["steps"])
+    def custom(self):
         try:
             if (self.root / "orbit.sqlite3").is_file():
                 with closing(
@@ -177,22 +173,46 @@ class Library:
                 custom = json.loads((self.root / "user.json").read_bytes()).get(
                     "custom", []
                 )
-            for r in custom:
-                present.update(r.get("assignments", []))
-        except (OSError, ValueError, TypeError, sqlite3.Error):
+            if isinstance(custom, list):
+                return [r for r in custom if isinstance(r, dict)]
+        except (OSError, ValueError, TypeError, sqlite3.Error, AttributeError):
             pass
+        return []
+
+    def gaps(self, chinese=False):
+        """Uncovered objectives. A generic route guide cannot satisfy an objective."""
+        present = set()
+        covered = set()
+        for r in self.rows():
+            if r["state"] in ("auto", "manual") and (
+                not chinese or r["lang"] == "中文"
+            ):
+                present.add(r["route"])
+                covered.update((r["route"], s) for s in r["steps"])
+        for r in self.custom():
+            if not chinese or r.get("language") == "中文":
+                present.update(
+                    k for k in (r.get("assignments") or []) if isinstance(k, str)
+                )
         missing = {}
         for k, p in c.PAGES.items():
             steps = [
                 s["id"]
                 for s in p["steps"]
-                if not s.get("clip")
-                and not s.get("section")
+                if not (
+                    s.get("clip") and (not chinese or s["clip"][0].startswith("bv-"))
+                )
+                and not any(
+                    ref and (not chinese or ref.get("language") == "中文")
+                    for ref in [s.get("section"), s.get("section", {}).get("other")]
+                )
                 and (k, s["id"]) not in covered
             ]
             no_page = not (
                 p["refs"] or k in present or any(s.get("section") for s in p["steps"])
             )
+            if chinese and not steps:
+                continue
             if steps or no_page or not p["steps"]:
                 missing[k] = dict(page=no_page, steps=steps, unsplit=not p["steps"])
         return missing
@@ -204,8 +224,45 @@ class Library:
         else:
             from guide_health import _version_check
         rows = self.rows()
+        health = self.get("healthResults", {})
+        # Domain diversity is one review signal. It does not imply agreement.
+        hosts = defaultdict(set)
+        for key, page in c.PAGES.items():
+            for step in page["steps"]:
+                sources = hosts[key, step["id"]]
+                if step.get("clip"):
+                    sources.add("bilibili.com")
+                for entry in (
+                    step.get("section"),
+                    step.get("section", {}).get("other"),
+                ):
+                    if entry:
+                        sources.add(
+                            urlsplit(entry["url"]).netloc.lower().removeprefix("www.")
+                        )
+        for row in rows:
+            if row["state"] not in ("auto", "manual"):
+                continue
+            host = urlsplit(row["url"]).netloc.lower().removeprefix("www.")
+            for sid in row["steps"]:
+                hosts[row["route"], sid].add(host)
+        for row in rows:
+            row["cross"] = [
+                sid for sid in row["steps"] if len(hosts[row["route"], sid]) > 1
+            ]
         for r in rows:
             version = _version_check(r.get("title", ""), r.get("published"))
+            result = health.get(r["id"], {})
+            if result.get("kind") in (
+                "renamed",
+                "missing",
+                "version",
+                "redirect",
+                "fragment",
+            ):
+                version = " ".join(
+                    dict.fromkeys(s for s in (version, result.get("reason")) if s)
+                )
             if version:
                 r["version"] = version
             if r["state"] in ("auto", "manual"):

@@ -17,7 +17,14 @@ export type Cycle = {
   order: { slot: Slot; count: number }[]
   sources: Partial<Record<Slot, Source>>
 }
+export type Trait = 'bait' | 'bait+' | 'fury' | 'fury+' | 'line' | 'vorpal'
 export type Source = {
+  trait?: Trait
+  ammo?: 'primary' | 'special' | 'heavy'
+  team?: boolean
+  boss?: boolean
+  baseMagazine?: number
+  calibration?: string
   item?: string
   observed: number
   samples: number
@@ -100,6 +107,7 @@ export type Boost = (
   shot: number,
   after: (ordinal: number) => number | undefined,
   manual?: { time: number; gap: number },
+  ownTrait?: boolean,
 ) => { factor: number; effects: string[]; strongest?: { group: number; value: number; name: string }[] }
 export type EventKind = '命中' | '精准' | '未中' | '释放' | '爆炸' | '持续' | '装填' | '自动装填' | '返还'
 export type Impact = {
@@ -111,6 +119,7 @@ export type Impact = {
   total: number
   factor: number
   effects: string[]
+  sequence?: number
   amount?: number
 }
 type Track = {
@@ -222,6 +231,7 @@ const mark = (slot: Slot, s: Source): Track => ({
 
 export function runCycle(c: Cycle, mode: Mode, boost?: Boost, span = c.span) {
   const traces: Impact[] = []
+  let sequence = 0
   const tracks = new Map<Slot, Track>()
   const target = c.hp + (mode === 'pvp' ? c.shield : 0)
   const defense = mode === 'pvp' ? 1 - c.reduction / 100 : 1
@@ -319,7 +329,10 @@ export function runCycle(c: Cycle, mode: Mode, boost?: Boost, span = c.span) {
         continue
       }
       const entering = slot !== current
-      if (entering && current) tracks.get(current)!.stow = now
+      if (entering && current) {
+        tracks.get(current)!.stow = now
+        sequence++
+      }
       // Auto-load requires uninterrupted stow time. Draw time is excluded.
       if (gun && entering) stowed(track, s, now)
       track.stow = undefined
@@ -338,6 +351,7 @@ export function runCycle(c: Cycle, mode: Mode, boost?: Boost, span = c.span) {
           // Keep the unrounded cadence for repeating rates such as 450 RPM.
           track.ready = fireTime
           if (needsReload) {
+            sequence++
             transfer(track, s, '装填', now)
             track.lastReload = { time: now, gap: seconds(now - before) }
           }
@@ -351,7 +365,7 @@ export function runCycle(c: Cycle, mode: Mode, boost?: Boost, span = c.span) {
         const hit = gun && s.hits ? s.hits[track.shots % s.hits.length] : '1'
         const linked =
           mode === 'pve' && gun && s.shared && boost
-            ? boost(at, track.shots, (i) => track.casts[i - 1], track.lastReload)
+            ? boost(at, track.shots, (i) => track.casts[i - 1], track.lastReload, !!s.trait)
             : undefined
         const applied = mode === 'pve' && gun ? fromSkills(at, linked) : undefined
         const factor = (applied?.factor ?? 1) * defense
@@ -365,6 +379,7 @@ export function runCycle(c: Cycle, mode: Mode, boost?: Boost, span = c.span) {
               kind,
               time,
               ordinal,
+              sequence,
               value: damage * factor,
               total: 0,
               factor,
@@ -448,6 +463,7 @@ export function runCycle(c: Cycle, mode: Mode, boost?: Boost, span = c.span) {
   const log = traces
     .filter((e) => e.kind !== '持续' || e.time < (nextImpact.get(e.slot)?.get(e.ordinal) ?? Infinity))
     .sort((a, b) => a.time - b.time)
+  if (mode === 'pve') applyTraits(log, c)
   let total = 0,
     carry = 0,
     firstHit: number | undefined,
@@ -478,3 +494,104 @@ export function runCycle(c: Cycle, mode: Mode, boost?: Boost, span = c.span) {
   }
 }
 export type CycleReport = ReturnType<typeof runCycle>
+
+// Clarity PvE values (see docs/simulation.md). Resolve one selected direct-hit trait per source.
+// Activation is evaluated on landing. The hit that triggered a buff never boosts itself.
+function applyTraits(log: Impact[], cycle: Cycle) {
+  const counters = new Map<
+    Slot,
+    { count: number; until: number; last: number; seen: Set<Slot>; sequence?: number }
+  >()
+  const weapons = slots.filter((k) => isGun(k) && cycle.sources[k]?.trait)
+  if (!weapons.length) return
+  for (const slot of weapons) counters.set(slot, { count: 0, until: 0, last: -Infinity, seen: new Set() })
+  for (const e of log) {
+    if (e.kind === '返还' || e.kind === '持续' || e.kind === '爆炸' || e.kind === '自动装填') continue
+    const hit = e.kind === '精准' || e.kind === '命中'
+    for (const slot of weapons) {
+      const x = counters.get(slot)!,
+        s = cycle.sources[slot]!,
+        t = s.trait!
+      let pct = 0,
+        name = ''
+      if (t === 'bait' || t === 'bait+') {
+        if (!hit || e.value <= 0) continue
+        if (e.time < x.until) {
+          pct = 30
+          name = '诱导推销'
+        } else {
+          if (seconds(e.time - x.last) > 7) x.seen.clear()
+          x.last = e.time
+          x.seen.add(e.slot)
+          if (x.seen.size === 3) {
+            x.until = seconds(e.time + (t === 'bait+' ? 11 : 10))
+            x.seen.clear()
+          }
+        }
+      } else if (t === 'fury' || t === 'fury+') {
+        if (slot !== e.slot || !hit) continue
+        // Firing order, not projectile arrival, determines stow and reload boundaries.
+        if (x.sequence !== e.sequence) {
+          x.count = 0
+          x.sequence = e.sequence
+        }
+        if (e.time < x.until) {
+          pct = 25
+          name = '聚焦狂怒'
+        }
+        if (slot === e.slot && e.kind === '精准') {
+          const cap = s.baseMagazine || s.magazine
+          if (++x.count >= Math.ceil((cap * 35) / 100)) {
+            x.count = 0
+            x.until = seconds(e.time + (t === 'fury+' ? 12 : 11))
+          }
+        }
+      } else if (t === 'line' && s.team && e.kind === '精准') {
+        pct = 20
+        name = '火线'
+      } else if (t === 'vorpal' && s.boss && s.ammo) {
+        pct = { primary: 20, special: 15, heavy: 10 }[s.ammo] || 0
+        name = '斩首武器'
+      }
+      if (pct && hit && slot === e.slot) {
+        e.factor *= 1 + pct / 100
+        e.value *= 1 + pct / 100
+        e.effects = [...e.effects, name + ' +' + pct + '%']
+      }
+    }
+  }
+}
+
+export function orders(input: Cycle['order']) {
+  const seen = new Set<string>()
+  const output: Cycle['order'][] = []
+  function add(order: Cycle['order']) {
+    const key = JSON.stringify(order)
+    if (!seen.has(key)) {
+      seen.add(key)
+      output.push(order)
+    }
+  }
+  add(input)
+  if (input.length <= 5) {
+    function visit(head: Cycle['order'], tail: Cycle['order']) {
+      if (!tail.length) add(head)
+      for (let i = 0; i < tail.length; i++)
+        visit([...head, tail[i]], [...tail.slice(0, i), ...tail.slice(i + 1)])
+    }
+    visit([], input)
+  } else {
+    for (let i = 1; i < input.length; i++) add([...input.slice(i), ...input.slice(0, i)])
+    for (let i = 0; i < input.length && output.length < 120; i++)
+      for (let j = i + 1; j < input.length && output.length < 120; j++) {
+        const a = [...input]
+        ;[a[i], a[j]] = [a[j], a[i]]
+        add(a)
+      }
+  }
+  return output
+}
+export const dpsAt = (report: CycleReport, seconds: number) => {
+  const time = Math.min(report.span, seconds)
+  return (report.traces.findLast((e) => e.time < time)?.total || 0) / (time || 1)
+}

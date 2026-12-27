@@ -21,7 +21,12 @@ import {
   Bookmark,
   PackageOpen,
   Unlock,
+  Crosshair,
+  Layers,
+  PackageCheck,
 } from 'lucide-react'
+import { ComparePanel, GoalPanel, SetPanel } from './VaultProjects'
+import { goalMatches } from './vaultProjectsLogic'
 import { Connection } from './Account'
 import { Inspection } from './Guardian'
 import { inventoryIndex, type RowInfo } from './guardianRules'
@@ -86,6 +91,8 @@ const filters = [
   '已强化',
   '推荐已选齐',
   '推荐需切换',
+  '达成目标',
+  '套装使用中',
 ]
 const prefix: Record<string, string> = {
   'is:locked': '已锁定',
@@ -98,6 +105,8 @@ const prefix: Record<string, string> = {
   'is:equipped': '已装备',
   'is:crafted': '已塑形',
   'is:masterwork': '大师杰作',
+  'is:goal': '达成目标',
+  'is:set': '套装使用中',
 }
 
 function findItems(
@@ -109,6 +118,8 @@ function findItems(
   rating: string,
   extra: Extra,
   mark: (item: OwnedItem) => string,
+  goals: Set<string>,
+  inSet: Set<string>,
 ) {
   const tests: ((v: RowInfo) => boolean)[] = []
   const combo: PerkTerm[] = []
@@ -125,6 +136,10 @@ function findItems(
           return r.equipped
         case '已锁定':
           return r.locked
+        case '达成目标':
+          return goals.has(r.instanceId)
+        case '套装使用中':
+          return inSet.has(r.instanceId)
         case '未锁定':
           return !!r.lockable && !r.locked
         case '同名武器':
@@ -248,6 +263,7 @@ export function VaultPage() {
   const { state: s, run } = useContext(Connection)
   const { nav } = useApp()
   const [updates, showUpdates] = useState(false)
+  const [guest, openGoals] = useState(window.location.hash === '#vault-goals')
   return (
     <div className="vaultPage">
       <Title page="vault" description={s.profile && !s.cached ? '点选看详情，拖放可转移' : undefined}>
@@ -255,6 +271,11 @@ export function VaultPage() {
           <ListRestart size={16} />
           清单更新
         </button>
+        {!s.profile && (
+          <button className="btn" aria-expanded={guest} onClick={() => openGoals(!guest)}>
+            目标武器
+          </button>
+        )}
         {s.signed && (
           <button className="btn" onClick={() => void run('refresh')} disabled={s.busy}>
             <RefreshCw className={s.busy ? 'spin' : ''} size={16} />
@@ -284,6 +305,7 @@ export function VaultPage() {
           {s.error}
         </p>
       )}
+      {!s.profile && guest && <GoalPanel />}
       {(s.signed || s.cached) && s.profile ? (
         <VaultBoard
           key={s.selected}
@@ -385,7 +407,17 @@ function VaultBoard({ profile: p, disabled }: { profile: Profile; disabled: bool
   const [batch, group] = useState(false)
   const [selection, select] = useState<Set<string>>(new Set())
   const [copied, setCopied] = useState('')
-  const [pane, show] = useState('')
+  const [pane, show] = useState(window.location.hash === '#vault-goals' ? 'goals' : '')
+  const [goalVersion, targetWeapon] = useState<number>()
+  const [proposed, propose] = useState<OwnedItem[]>()
+  const [compareIds, showComparison] = useState<string[]>([])
+  const comparison = compareIds.flatMap((id) =>
+    p.items.filter((i) => i.instanceId === id && i.category === '武器'),
+  )
+  useEffect(() => {
+    if (window.location.hash === '#vault-goals')
+      window.history.replaceState(null, '', window.location.pathname + window.location.search)
+  }, [])
   const [compareMany, openCompare] = useState(false)
   const [target, sendTo] = useState('vault')
   const [preview, plan] = useState<Planned>()
@@ -396,9 +428,28 @@ function VaultBoard({ profile: p, disabled }: { profile: Profile; disabled: bool
   const dialog = useRef<HTMLDivElement>(null)
   const index = useMemo(() => inventoryIndex(p.items, atlas), [p.items, atlas])
   const q = useDeferredValue(text)
+  const goals = useMemo(
+    () =>
+      new Set(
+        p.items.filter((i) => data.vaultGoals?.some((g) => goalMatches(g, i))).map((i) => i.instanceId),
+      ),
+    [p.items, data.vaultGoals],
+  )
+  const inSet = useMemo(
+    () =>
+      new Set([
+        ...(data.vaultSets || []).flatMap((v) => v.items.map((i) => i.instanceId)),
+        ...(p.loadouts || []).flatMap((v) => v.itemIds || []),
+      ]),
+    [data.vaultSets, p.loadouts],
+  )
+  const protect = useMemo(
+    () => (i: OwnedItem) => mark(i) || (goals.has(i.instanceId) || inSet.has(i.instanceId) ? 'reserved' : ''),
+    [goals, inSet, mark],
+  )
   const board = useMemo(
-    () => findItems(index, q, category, filter, sort, rating, extra, mark),
-    [index, q, category, filter, sort, rating, extra, mark],
+    () => findItems(index, q, category, filter, sort, rating, extra, mark, goals, inSet),
+    [index, q, category, filter, sort, rating, extra, mark, goals, inSet],
   )
   const visible = useMemo(
     () =>
@@ -622,6 +673,9 @@ function VaultBoard({ profile: p, disabled }: { profile: Profile; disabled: bool
             ['smart', '智能收藏', Bookmark],
             ['space', '整理空间', PackageOpen],
             ['armor', '护甲优化', ShieldCheck],
+            ['goals', '目标武器', Crosshair],
+            ['sets', '我的套装', PackageCheck],
+            ['compare', '同类比较', Layers],
           ] as const
         ).map(([key, label, Symbol]) => (
           <button
@@ -629,6 +683,7 @@ function VaultBoard({ profile: p, disabled }: { profile: Profile; disabled: bool
             aria-expanded={pane === key}
             onClick={() => {
               expand(false)
+              propose(undefined)
               show(pane === key ? '' : key)
             }}
           >
@@ -708,11 +763,56 @@ function VaultBoard({ profile: p, disabled }: { profile: Profile; disabled: bool
         <SpacePanel
           profile={p}
           locations={destinations}
-          mark={mark}
+          mark={protect}
           start={(items, target) => plan({ items, profile: p, target, op: 'move' })}
         />
       )}
-      {pane === 'armor' && <ArmorPanel profile={p} inventory={index} inspect={inspect} place={sourceName} />}
+      {pane === 'armor' && (
+        <ArmorPanel
+          profile={p}
+          inventory={index}
+          inspect={inspect}
+          place={sourceName}
+          draft={(items) => {
+            propose(items)
+            show('sets')
+          }}
+        />
+      )}
+      {pane === 'goals' && (
+        <GoalPanel key={goalVersion || 'all'} profile={p} inspect={inspect} preset={goalVersion} />
+      )}
+      {pane === 'sets' && (
+        <SetPanel
+          key={p.characterId}
+          proposed={proposed}
+          profile={p}
+          place={sourceName}
+          inspect={inspect}
+          blocked={blocked}
+          wait={wait}
+          after={(message) => {
+            report(message)
+            awaitSync(s.updated || '')
+          }}
+        />
+      )}
+      {pane === 'compare' && (
+        <ComparePanel
+          profile={p}
+          place={sourceName}
+          inspect={inspect}
+          compare={(items) => showComparison(items.map((i) => i.instanceId))}
+        />
+      )}
+      {comparison.length >= 2 && (
+        <GearCompare
+          items={comparison}
+          inventory={index}
+          place={sourceName}
+          close={() => showComparison([])}
+        />
+      )}
       {(batchReport || syncRequired) && (
         <div className="vpNotice" role="status">
           {batchReport}
@@ -1035,7 +1135,25 @@ function VaultBoard({ profile: p, disabled }: { profile: Profile; disabled: bool
                   gear(r) ? (
                     <div className="vaultActions">
                       <div className="vaultPersonal">
+                        {r.category === '武器' && (
+                          <button
+                            onClick={() => {
+                              targetWeapon(r.hash)
+                              pick('')
+                              show('goals')
+                              expand(false)
+                              requestAnimationFrame(() =>
+                                document.querySelector('.vjBox')?.scrollIntoView({ block: 'start' }),
+                              )
+                            }}
+                          >
+                            <Crosshair size={14} />
+                            追踪此版本
+                          </button>
+                        )}
                         <small>本机标记</small>
+                        {goals.has(r.instanceId) && <small>达成目标</small>}
+                        {inSet.has(r.instanceId) && <small>套装使用中</small>}
                         <button
                           aria-pressed={mark(r) === 'star'}
                           onClick={() => void updateMarks([r], mark(r) === 'star' ? '' : 'star')}

@@ -52,6 +52,46 @@
 .wkMetrics button:first-child strong {
   color: #91e4c7;
 }
+.wkLang {
+  gap: 12px;
+  display: flex;
+  width: 100%;
+  padding: 6px 2px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: #c9cce4;
+}
+.wkLang:hover,
+.wkLang[aria-pressed='true'] {
+  color: #ece4ff;
+}
+.wkLang b {
+  font-variant-numeric: tabular-nums;
+  color: #a8ead6;
+}
+.wkLangTrack {
+  height: 5px;
+  background: #35364c;
+  border-radius: 5px;
+  flex: 1;
+  min-width: 48px;
+  overflow: hidden;
+}
+.wkLangTrack span {
+  display: block;
+  background: #85d7bd;
+  height: 100%;
+}
+.ghExtended {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #d7d8ea;
+  font-size: 13px;
+}
+.ghExtended input {
+  accent-color: #b59adf;
+}
 .wkBar {
   margin: 18px auto 13px;
   justify-content: space-between;

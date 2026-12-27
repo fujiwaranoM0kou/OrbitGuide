@@ -9,14 +9,79 @@ from pathlib import Path
 
 PRESETS = ("default", "compact", "raid")
 LIMIT = 5 * 1024**2
+DOCKS = ("right", "left", "split")
+
+
+def duties(raw):
+    """Only short user-entered text, stored with the individual player's prefs."""
+    if not isinstance(raw, dict):
+        return {}
+    return {
+        key: v
+        for key, v in raw.items()
+        if valid(key) and isinstance(v, str) and v.strip() and len(v) <= 60
+    }
+
+
+def placements(work, factor, sizes, boxes, dock, editing):
+    """Work area in screen pixels. Two vertical lanes, preserving dragged positions."""
+    left, top, right, bottom = work
+    dims = {
+        name: (
+            round(width * factor * boxes[name]["scale"] / 100),
+            round(
+                (height * boxes[name]["scale"] / 100 + (40 if editing else 0)) * factor
+            ),
+        )
+        for name, (width, height) in sizes.items()
+    }
+    gap = round(9 * factor)
+    margin = round(20 * factor)
+    lanes = [["route", "step"], ["diagram"]]
+    # Fit the tactics panel in the chosen column or the other column if space is short.
+    heights = [sum(dims[k][1] + gap for k in lane) for lane in lanes]
+    side = 1 if dock == "split" else 0
+    if (
+        heights[side] + dims["tactic"][1] > bottom - top - 2 * margin
+        and heights[1 - side] < heights[side]
+    ):
+        side = 1 - side
+    lanes[side].append("tactic")
+    pos = {}
+    for i, lane in enumerate(lanes):
+        total = sum(dims[k][1] for k in lane) + (len(lane) - 1) * gap
+        y = top + max(0, min(round(52 * factor), (bottom - top - total) // 2))
+        for name in lane:
+            w, h = dims[name]
+            x = left + margin if i == int(dock != "left") else right - margin - w
+            b = boxes[name]
+            if b["x"] is not None and b["y"] is not None:
+                x, ty = b["x"], b["y"]
+            else:
+                ty = y
+            pos[name] = (
+                max(left, min(x, right - w)),
+                max(top, min(ty, bottom - h)),
+                w,
+                h,
+            )
+            y += h + gap
+    return pos
 
 
 def defaults(key):
     if key == "compact":
-        return dict(step=dict(scale=85, alpha=85), route=dict(enabled=False))
+        return dict(
+            step=dict(scale=85, alpha=85),
+            route=dict(enabled=False),
+            tactic=dict(enabled=False),
+        )
     if key == "raid":
         return dict(
-            route=dict(scale=110), step=dict(scale=105), diagram=dict(enabled=True)
+            route=dict(scale=110),
+            step=dict(scale=105),
+            diagram=dict(enabled=True),
+            tactic=dict(enabled=True),
         )
     return {}
 
@@ -39,6 +104,17 @@ class Profiles:
             key: layout(raw if key == "default" else other.get(key, defaults(key)))
             for key in PRESETS
         }
+        if isinstance(other.get("raid"), dict) and "tactic" not in other["raid"]:
+            self.boxes["raid"]["tactic"]["enabled"] = True
+        docks = raw.get("docks")
+        self.docks = {
+            key: (
+                docks.get(key)
+                if isinstance(docks, dict) and docks.get(key) in DOCKS
+                else "right"
+            )
+            for key in PRESETS
+        }
         self.main = raw.get("preset") if raw.get("preset") in PRESETS else "default"
         routes = raw.get("bindings")
         self.routes = (
@@ -55,7 +131,8 @@ class Profiles:
             **self.boxes["default"],
             profiles={k: self.boxes[k] for k in PRESETS[1:]},
             preset=self.main,
-            bindings=self.routes.copy()
+            bindings=self.routes.copy(),
+            docks=self.docks.copy()
         )
 
 
@@ -87,10 +164,13 @@ def validate_image(data):
     raise ValueError
 
 
+DIAGRAM_LOCK = threading.RLock()
+
+
 class Diagrams:
     def __init__(self, root):
         self.root = Path(root) / "hud-maps"
-        self.lock = threading.RLock()
+        self.lock = DIAGRAM_LOCK
 
     def _path(self, owner, key):
         if not valid(key):

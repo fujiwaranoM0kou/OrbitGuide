@@ -30,7 +30,7 @@ class DiscoveryTests(unittest.TestCase):
 
     def test_old_links_and_tracking(self):
         items = agent.catalog()
-        self.assertEqual(len(items), 213)
+        self.assertEqual(len(items), 235)
         self.assertIn("bv-BV1dy4y1g76m", items)
         self.assertIn(sources.canonical(DOCTRINE)["id"], items)
         self.assertEqual(

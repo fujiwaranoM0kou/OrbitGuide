@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { createServer } from 'vite'
 const server = await createServer({
-  server: { middlewareMode: true, hmr: false },
+  server: { middlewareMode: true, hmr: false, watch: null },
   appType: 'custom',
   logLevel: 'error',
 })
@@ -156,7 +156,64 @@ try {
   const started = performance.now()
   const measured = optimizeArmor({ ...p, items: large }, Object.fromEntries(armorStats.map((k) => [k, 100])))
   assert.equal(measured.items.length, 5)
-  assert.ok(measured.trimmed)
+  // The old 1200-signature cap could not prove this solution. The second pass
+  // finds the upper bound even though 56^5 complete combinations exist.
+  assert.equal(measured.trimmed, false)
+  assert.ok(measured.totals.every((v) => v >= 100))
+  assert.equal(
+    measured.totals.reduce((a, b) => a + b),
+    armor.reduce(
+      (sum, slot) =>
+        sum +
+        Math.max(
+          ...large.filter((i) => i.slot === slot).map((i) => Object.values(i.stats).reduce((a, b) => a + b)),
+        ),
+      0,
+    ),
+  )
+  const hard = large.map((i, n) => ({
+    ...i,
+    stats: Object.fromEntries(
+      armorStats.map((key, j) => [key, (n * 29 + j * 13 + ((n * n * (j + 1)) % 47)) % 29]),
+    ),
+  }))
+  assert.equal(
+    optimizeArmor({ ...p, items: hard }, Object.fromEntries(armorStats.map((k) => [k, 200]))).trimmed,
+    true,
+  )
+  const { goalMatches, captureItem, planSet } = await server.ssrLoadModule('/src/vaultProjectsLogic.ts')
+  const weapon = {
+    ...rows[0],
+    category: '武器',
+    hash: 100,
+    slot: '动能武器',
+    socketColumns: [
+      {
+        slot: 1,
+        plugs: [
+          { hash: 81, base: 1 },
+          { hash: 2, base: 2 },
+        ],
+      },
+    ],
+  }
+  const goal = { hash: 100, perks: [{ hash: 1 }, { hash: 2 }] }
+  assert.equal(goalMatches(goal, weapon), false)
+  weapon.socketColumns.push({ slot: 3, plugs: [{ hash: 1, base: 1 }] })
+  assert.equal(goalMatches(goal, weapon), true)
+  assert.equal(goalMatches(goal, { ...weapon, hash: 101 }), false)
+  assert.equal(goalMatches(goal, { ...weapon, location: '邮政' }), false)
+  const snap = captureItem({ ...weapon, loadoutSockets: [{ slot: 1, hash: 2, name: 'B' }] })
+  const live = {
+    ...p,
+    items: [
+      { ...weapon, loadoutSockets: [{ slot: 1, hash: 81, name: 'A', available: [{ hash: 2, name: 'B' }] }] },
+    ],
+  }
+  assert.equal(planSet(live, [snap], false).requests, 2)
+  assert.equal(planSet(live, [snap], true).requests, 3)
+  assert.equal(planSet(live, [snap, snap], true).issues.length, 1)
+  assert.equal(planSet(live, [{ ...snap, hash: 999 }], true).issues.length, 1)
   console.log(
     'Armor, discrete perk matching, batch preflight and space planning OK. 280-item search',
     Math.round(performance.now() - started),

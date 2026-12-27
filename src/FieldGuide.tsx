@@ -7,27 +7,74 @@ import { Connection } from './Account'
 import { norm, type Item } from './core'
 import { PerkNumbers } from './PerkNumbers'
 import { usePools } from './PerkPools'
-type Drop = { hash: number; name: string; link?: string | null; armor: boolean; need: string }
-type Encounter = { title: string; items: Drop[] }
-type Cat = { title: string; description: string; goals: (number | string)[][] }
-const drops = source.drops as Record<string, Encounter[]>
-const craft = source.patterns as Record<number, { recipe: number; count: number | null }>
-const catalysts = source.catalyst as Record<number, Cat>
-const origins = new Map<number, { key: string; title: string; need: string }[]>()
-const editions = new Map<string, Set<number>>()
-for (const [key, groups] of Object.entries(drops))
-  for (const g of groups)
-    for (const item of g.items) {
-      const entries = origins.get(item.hash) || []
-      entries.push({ key, title: g.title, need: item.need })
-      origins.set(item.hash, entries)
-      if (item.link) {
-        const hashes = editions.get(item.link) || new Set()
-        hashes.add(item.hash)
-        editions.set(item.link, hashes)
-      }
-    }
-const catalogue = paths.filter((p) => ['突袭', '地牢'].includes(p.category))
+import {
+  encounterName,
+  encounterItem,
+  drops,
+  craft,
+  catalysts,
+  origins,
+  editions,
+  fieldInfo,
+  type Encounter,
+} from './fieldIndex'
+import { rpc } from './core'
+import { EnemyReference } from './EnemyReference'
+function GoalProgress({ record, ids }: { record?: number | null; ids: number[] }) {
+  const { state } = useContext(Connection)
+  const progress = record ? state.profile?.fieldProgress?.[record] : undefined
+  if (!progress) return state.profile ? <small>当前档案没有对应进度</small> : null
+  return (
+    <div className="fieldGoal">
+      {progress.complete === true && <strong>已完成</strong>}
+      {progress.complete === false && <strong>进行中</strong>}
+      {progress.goals
+        .filter((g) => ids.includes(g.hash))
+        .map((g) => (
+          <span key={g.hash}>
+            <progress value={g.value} max={g.total} /> {g.value} / {g.total}
+          </span>
+        ))}
+      {state.cached && <small>来自离线快照</small>}
+    </div>
+  )
+}
+function UpdateButton() {
+  const [busy, wait] = useState(false)
+  const [message, show] = useState('')
+  return (
+    <div className="fieldUpdate">
+      <button
+        className="btn"
+        disabled={busy}
+        onClick={async () => {
+          wait(true)
+          try {
+            const r = await rpc('field-refresh')
+            show(
+              r?.error ||
+                (r?.checked ? (r.changed ? '更新已保存，重启后生效。' : '已核对，内容相同。') : '检查失败'),
+            )
+          } catch {
+            show('未能检查掉落数据。')
+          } finally {
+            wait(false)
+          }
+        }}
+      >
+        {busy ? '核对中…' : '检查掉落与催化更新'}
+      </button>
+      <small aria-live="polite">
+        {message ||
+          (fieldInfo.warning
+            ? '更新索引不可用，当前使用内置资料'
+            : fieldInfo.checked
+              ? '核对于 ' + new Date(fieldInfo.checked * 1000).toLocaleDateString()
+              : 'deepsight.gg · 随包资料')}
+      </small>
+    </div>
+  )
+}
 export function EncounterLoot({ routeKey }: { routeKey: string }) {
   const table = drops[routeKey]
   if (!table?.length) return null
@@ -43,14 +90,9 @@ export function EncounterLoot({ routeKey }: { routeKey: string }) {
 }
 function LootTable({ groups, routeKey }: { groups: Encounter[]; routeKey: string }) {
   const [sourceName, sourceUrl] = (source.sources as Record<string, string[]>)[routeKey] ?? [
-    'deepsight.gg 1.0.2026',
+    fieldInfo.checked ? 'deepsight.gg' : 'deepsight.gg 1.0.2026',
     'https://deepsight.gg/',
   ]
-  const numbered = groups.filter((g) => g.title !== '活动掉落')
-  const hasOrder =
-    !Object.hasOwn(source.sources, routeKey) &&
-    numbered.length === book[routeKey]?.steps.length &&
-    ['突袭', '地牢'].includes(book[routeKey].category)
   const { atlas, open } = useApp()
   const { state } = useContext(Connection)
   const [index, pick] = useState(0)
@@ -70,8 +112,7 @@ function LootTable({ groups, routeKey }: { groups: Encounter[]; routeKey: string
       <div className="fgChips">
         {groups.map((g, n) => (
           <button key={n} aria-pressed={n === index} onClick={() => pick(n)}>
-            {hasOrder && numbered.includes(g) ? numbered.indexOf(g) + 1 + ' · ' : ''}
-            {g.title}
+            {encounterName(routeKey, g.title)}
           </button>
         ))}
       </div>
@@ -124,6 +165,7 @@ function LootTable({ groups, routeKey }: { groups: Encounter[]; routeKey: string
 }
 
 export function FieldBrowser() {
+  const catalogue = paths.filter((p) => ['突袭', '地牢'].includes(p.category) || drops[p.key])
   const [key, select] = useState('salvations-edge')
   const [q, set] = useState('')
   const { open } = useApp()
@@ -149,6 +191,7 @@ export function FieldBrowser() {
           value={q}
           onChange={(e) => set(e.target.value)}
         />
+        {window.pywebview && <UpdateButton />}
         {list.map((p) => (
           <button key={p.key} aria-pressed={p === current} onClick={() => select(p.key)}>
             {p.name}
@@ -222,6 +265,7 @@ export function FieldDetails({ item, hash }: { item: Item; hash?: number }) {
     [guides, item.title],
   )
   const [full, more] = useState(false)
+  if (item.category === '敌人') return <EnemyReference item={item} />
   if (!cat && !pattern && !places.length && !byVersion.length && !isPerk && !refs.length) return null
   return (
     <section className="fgFacts">
@@ -232,6 +276,7 @@ export function FieldDetails({ item, hash }: { item: Item; hash?: number }) {
             {cat.title}
           </h3>
           <p>{cat.description}</p>
+          <GoalProgress record={cat.record} ids={cat.objectives} />
           {cat.goals.map(([title, value], i) => (
             <span className="fgStamp" key={i}>
               {title} × {value}
@@ -245,6 +290,7 @@ export function FieldDetails({ item, hash }: { item: Item; hash?: number }) {
             <Crosshair size={15} />
             制作模式
           </h3>
+          <GoalProgress record={pattern.record} ids={pattern.objective ? [pattern.objective] : []} />
           {pattern.count ? (
             <p>模式进度目标　{pattern.count}</p>
           ) : (
@@ -262,8 +308,12 @@ export function FieldDetails({ item, hash }: { item: Item; hash?: number }) {
             掉落记录
           </h3>
           {places.map((p) => (
-            <button className="fgJump" key={p.key + p.title} onClick={() => open(card[p.key])}>
-              {book[p.key]?.name} · {p.title} {p.need}
+            <button
+              className="fgJump"
+              key={p.key + p.title}
+              onClick={() => open(encounterItem(p.key, p.title))}
+            >
+              {book[p.key]?.name} · {encounterName(p.key, p.title)} {p.need}
               <ChevronRight size={14} />
             </button>
           ))}

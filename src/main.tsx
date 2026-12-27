@@ -1,3 +1,5 @@
+import { withEnemyTerms } from './enemyTerms'
+import { applyField } from './fieldIndex'
 import {
   Component,
   lazy,
@@ -171,7 +173,10 @@ function Settings({ owner }: { owner: string }) {
                   if (!window.pywebview) return toast('请使用 Windows 版')
                   const error = await rpc('panels', { op })
                   if (error) toast(error)
-                  else if (op === 'reset') toast('已恢复默认布局')
+                  else if (op === 'reset') {
+                    window.dispatchEvent(new Event('orbitHudLayout'))
+                    toast('已恢复默认布局')
+                  }
                 }}
               >
                 {label}
@@ -267,7 +272,7 @@ function Settings({ owner }: { owner: string }) {
       <div className="panel">
         <h2>关于星轨</h2>
         <p>
-          Orbit 3.0.0 ·
+          Orbit 4.0.0 ·
           非官方的个人学习工具。使用窗口化或无边框全屏，独占全屏可能遮挡小窗。软件不接触游戏进程。小窗会获取键盘焦点，可按锁定键保留画面并将鼠标和焦点还给游戏，再按一次解锁。
         </p>
         <p>
@@ -399,11 +404,21 @@ function Main({ boot }: { boot: Boot }) {
   const scope = useActivityScope(session, data.localSearch)
   const location = scope.location
   const local = scope.scoped ? location?.path : undefined
-  const hudControl = useHudFeed(mini, owner, data, location, active, step, (key, n) => {
-    const id = 'path-' + key
-    if (detail === id) stepTo(n)
-    void save('progress', { ...data.progress, [id]: n })
-  })
+  const hudControl = useHudFeed(
+    mini,
+    owner,
+    data,
+    location,
+    active,
+    step,
+    (key, n) => {
+      const id = 'path-' + key
+      if (detail === id) stepTo(n)
+      void save('progress', { ...data.progress, [id]: n })
+    },
+    guides,
+    (checks) => save('checks', checks),
+  )
   const [tracking, track] = useState(false)
   const [shown, reveal] = useState(false)
   const lastRoute = useRef('')
@@ -535,6 +550,7 @@ function Main({ boot }: { boot: Boot }) {
     document.body.classList.toggle('mini', mini)
     void localIndex('atlas.json', atlasUrl)
       .then((items: Item[]) => {
+        items = withEnemyTerms(items)
         load(items)
         document.body.dataset.atlas = String(items.length)
         warm(items)
@@ -554,7 +570,9 @@ function Main({ boot }: { boot: Boot }) {
     document.body.classList.toggle('reduce', data.reduce)
     document.body.style.setProperty('--read', String(data.scale * 16) + 'px')
   }, [data.reduce, data.scale])
+  const pendingFocus = useRef(0)
   function dismiss() {
+    cancelAnimationFrame(pendingFocus.current)
     find(mini)
     query('')
     select(0)
@@ -628,7 +646,8 @@ function Main({ boot }: { boot: Boot }) {
     find(true)
     query('')
     select(0)
-    requestAnimationFrame(() => bar.current?.focus())
+    cancelAnimationFrame(pendingFocus.current)
+    pendingFocus.current = requestAnimationFrame(() => bar.current?.focus())
   }
   function setStep(n: number) {
     if (!active || !stepCount(active)) return
@@ -866,7 +885,7 @@ function Main({ boot }: { boot: Boot }) {
               <div className="brand pywebview-drag-region">
                 <Orbit size={35} />
                 <div>
-                  星轨<small>ORBIT　3.0</small>
+                  星轨<small>ORBIT　4.0</small>
                 </div>
               </div>
               <nav>
@@ -1136,6 +1155,14 @@ async function start() {
         JSON.parse(localStorage.getItem('orbit.' + k) || 'null') ?? empty[k as keyof Data],
       ]),
     ),
+  }
+  if (window.pywebview) {
+    try {
+      const field = await rpc('index', 'field.json')
+      if (typeof field === 'string' && field.startsWith('{')) applyField(JSON.parse(field))
+    } catch (error) {
+      console.warn('无法读取更新的掉落资料', error)
+    }
   }
   createRoot(document.getElementById('root')!).render(<Main boot={boot} />)
 }

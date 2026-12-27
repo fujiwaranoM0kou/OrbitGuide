@@ -350,7 +350,49 @@ def article(row, raw):
     )
 
 
-def read(row, cancel):
+def chapter_times(info, cancel):
+    # Only chapters explicitly supplied for a public, single-part BV. The model
+    # selects a passage number. It never provides a timestamp or an address.
+    bv = info.get("bvid")
+    part = info.get("cid")
+    duration = info.get("duration")
+    if (
+        not re.fullmatch(r"BV[a-zA-Z0-9]{10}", bv or "")
+        or type(part) is not int
+        or part <= 0
+        or type(duration) is not int
+        or len(info.get("pages", [])) != 1
+        or info["pages"][0].get("cid") != part
+    ):
+        return []
+    try:
+        raw = src.request(
+            f"https://api.bilibili.com/x/player/v2?bvid={bv}&cid={part}",
+            cancel=cancel,
+            limit=750000,
+        )
+        doc = json.loads(raw)
+        if doc.get("code") != 0:
+            return []
+        if doc["data"].get("bvid", bv) != bv or doc["data"].get("cid", part) != part:
+            return []
+        points = doc["data"].get("view_points", [])
+        out = []
+        last = -1
+        for q in points[:120]:
+            t = q.get("from")
+            if not isinstance(q.get("content"), str):
+                continue
+            title = clean(q["content"], 95)
+            if type(t) is int and last < t < min(duration, 1000000) and title:
+                out.append(("T" + str(t), title))
+                last = t
+        return out
+    except (ValueError, KeyError, TypeError, AttributeError):
+        return []
+
+
+def read(row, cancel, *, chapters=False):
     base = canonical(row["url"])
     if not base or base["id"] != row["id"]:
         raise src.Problem("原文来源不支持")
@@ -443,6 +485,15 @@ def read(row, cancel):
                         for i, v in enumerate(info["pages"], 1)
                         if i == v.get("page")
                     ]
+                elif chapters and info.get("bvid") == base["id"][3:]:
+                    try:
+                        work["passages"] = chapter_times(info, cancel)
+                    except src.Problem:
+                        if cancel is not None and cancel.is_set():
+                            raise
+                        # A verified video still has a title, date and author even
+                        # when the separate chapter request is unavailable.
+                        work["chapterWarning"] = "哔哩哔哩章节暂不可读，仅复核原视频"
             except (ValueError, TypeError, KeyError, AttributeError):
                 pass
     else:
@@ -921,12 +972,21 @@ def align(p, r, missing, config, cancel, charge, usage):
         if not common:
             continue
         num = int(kind[1:]) if kind.startswith("P") else 0
+        stamp = (
+            kind[1:]
+            if r.get("site") == src.BILI and re.fullmatch(r"T\d{1,6}", kind)
+            else ""
+        )
         # Text fragments are constructed locally, using a short literal excerpt.
         excerpt = line[:62] if lang == "中文" else " ".join(line.split()[:14])[:120]
         url = r["url"] + (
             "?p=" + str(num)
             if num
-            else "#:~:text=" + quote(excerpt, safe="").replace("-", "%2D")
+            else (
+                "?t=" + stamp
+                if stamp
+                else "#:~:text=" + quote(excerpt, safe="").replace("-", "%2D")
+            )
         )
         point = dict(url=url, quote=excerpt, part=num)
         distinct = not any(
@@ -994,6 +1054,15 @@ def align(p, r, missing, config, cancel, charge, usage):
                     r"跳过|略过|不含|无关|例外|skip|except|not covered", line, re.I
                 )
                 and not re.search(r"(?<!\d)\d{1,2}\s*[-~至–]\s*\d{1,2}(?!\d)", line)
+            )
+        if stamp:
+            stage = next(s for s in p["steps"] if s["id"] == sid)
+            goal = norm(stage.get("objective") or stage["text"])
+            strong = bool(
+                len(goal) >= 3
+                and goal in norm(line)
+                and distinct
+                and not re.search("跳过|略过|不含|无关|例外|跳关|不做|省略", line)
             )
         if strong and not any(x["url"] == point["url"] for x in yes.values()):
             yes.setdefault(sid, point)

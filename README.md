@@ -1,17 +1,18 @@
-# Orbit · 星轨 3.0.0
+# Orbit · 星轨 4.0.0
 
 Orbit is an unofficial Destiny 2 companion for Windows. It connects to the Bungie API to show character gear, vendor inventories and activity history. Players can search Chinese guides, open them in an overlay and plan builds locally.
 
 为刚开始玩《命运 2》的玩家做的 Windows 桌面攻略助手。个人学习使用，界面与攻略以简体中文为主。支持 Windows 10/11 x64 和 Microsoft Edge WebView2 运行时。
 
-[下载 Windows x64](https://github.com/fujiwaranoM0kou/OrbitGuide/releases/latest/download/OrbitGuide-Windows-x64.zip) · [3.0 功能与升级说明](docs/3.0.md) · [2.4.0 战斗浮窗与武器详情](docs/2.4.md) · [自动跟随当前活动](docs/activity-follow.md) · [2.3.0 使用与升级指南](docs/2.3.md) · [攻略助手](tools/assistant.md) · [保险库](docs/vault.md) · [配装实验室](docs/workshop.md) · [图鉴更新](docs/manifest-update.md)
+[下载 Windows x64](https://github.com/fujiwaranoM0kou/OrbitGuide/releases/latest/download/OrbitGuide-Windows-x64.zip) · [4.0 功能与升级说明](docs/4.0.md) · [战斗浮窗与敌人图鉴](docs/hud-and-enemies.md) · [自动跟随当前活动](docs/activity-follow.md) · [2.3.0 使用与升级指南](docs/2.3.md) · [攻略助手](tools/assistant.md) · [保险库](docs/vault.md) · [配装实验室](docs/workshop.md) · [图鉴更新](docs/manifest-update.md)
 
 [从源码构建](#从源码构建) · [连接 Bungie](BUNGIE.md) · [世界动态与商店](tools/world.md) · [生涯与战报](tools/career.md)
 
-![星轨 3.0 首页与成长路线入口](docs/home.png)
+![星轨 4.0 首页与今日计划](docs/home.png)
 
 ## 从哪里开始
 
+- 「今日计划」从角色、攻略阅读进度、缺少的装备和临期商店条目里安排优先事项。「成长路线 → 计划偏好」可以指定方向和活动范围。按 Alt + J 问「今天做什么」「我的配装还差什么」或「命运终结者在哪里刷」。这些查询在本机完成。
 - 「成长路线」将战役步骤、作者原作、术语检索和收藏装备放在一起。登录后可以查看角色追踪任务、里程碑与职业配装。
 - 「游戏图鉴 → 首领与掉落表」按副本、遭遇战、武器和护甲反查，装备详情关联催化、制作模式、词条属性和掉落记录。
 - 「偏好设置 → 战斗浮窗」选择标准、精简或开荒布局，可为每个副本指定布局、为特定步骤导入本地机制图。
@@ -48,11 +49,13 @@ Orbit is an unofficial Destiny 2 companion for Windows. It connects to the Bungi
 ## 可以查什么
 
 - 搜「狼头」查加拉尔号角和获取攻略。「xklr」找虚空猎人，「bolibaoku」找玻璃宝库。支持昵称、英文、拼音和部分漏字或错字。
-- 收录 161 条中文视频、48 篇图文，共 158 条关卡与主题攻略、51 条配装。来源包括 [哔哩哔哩](https://www.bilibili.com/video/BV1Xe8q6zE4N/)、[电玩帮](https://www.vgover.com/news/146098) 和 [游民星空](https://www.gamersky.com/handbook/202006/1297301.shtml)。保留原题、发布日期、平台、可核验的作者与网址。只索引原作，正文、插图和视频由原站提供。站点限制嵌入时可以点原文链接在浏览器打开。封面使用已有的 Bungie 题材图。
+- 副本导航覆盖 117 页、803 个步骤，含已退环境的活动。内置 646 步有原作定位，其中 385 步有中文定位。每周补缺和个人审核结果保留在本机。参见[原作与分步索引](tools/routes.md)。
+- 常规索引收录 161 条中文视频、48 篇图文，共 158 条关卡与主题攻略、51 条配装。来源包括 [哔哩哔哩](https://www.bilibili.com/video/BV1Xe8q6zE4N/)、[电玩帮](https://www.vgover.com/news/146098) 和 [游民星空](https://www.gamersky.com/handbook/202006/1297301.shtml)。保留原题、发布日期、平台、可核验的作者与网址。只索引原作，正文、插图和视频由原站提供。站点限制嵌入时可以点原文链接在浏览器打开。封面使用已有的 Bungie 题材图。
 - 标题中明确写出的评级标为「原作」。在详情页点 S、A、B、C 或 D 记录个人 Tier，重复点击取消。可按最新、最早、个人 Tier 或相关度排列。时间来自作品发布页面，早期赛季内容可能已失效。「攻略更新 → 每周更新与审核」可用 DeepSeek 自动补缺并单独审核原作和步骤定位。每周一 20:00 执行，按 API 用量计费。也可在「检索计划」按副本或专题手动检索。详见[每周更新、审核与模型配置](tools/discovery.md)。
 - 「添加攻略」可存文字、图片、视频链接和自定义分类标签。空行拆分成步骤，图片支持单张 JPG、PNG 或 WebP，最大 2 MB。支持哔哩哔哩 BV 链接、YouTube 普通视频链接，其余 HTTPS 链接在浏览器中打开。
 - 图鉴收录 5,945 条简中静态资料，包含历史武器和护甲。图标按需从 Bungie 联网读取。网络不可用时仍可搜索和查看文本。历史条目不意味着当前可获得。内置图鉴数据版本为 245114.26.10.13.2000-1-bnet.66137，来源和生成说明在 tools/atlas.md。
 - 在「游戏图鉴」选择「武器」或「装备」，可按 Perk 筛选。例如输入「动能震颤 萤火虫」会查找图鉴版里分别在不同列拥有这两条特性的武器。主窗口和游戏小窗都能点开单条效果，对照普通与强化版。同名武器可在详情里按物品编号切换词条池。护甲会分开显示固有特性、护甲原型和可装模组。详见[词条数据说明](tools/atlas.md)。
+- 「保险库」可跟踪想要的具体武器和词条组合，并排比较最多五件装备。可以按实际物品保存本机套装，也可以在确认后应用游戏内配装，或将当前穿戴保存至空槽位。详见[操作与限制](docs/vault.md)。
 - 「保险库」把共享库存和每个角色的物品并排展示。点击查看实际词条、属性和同名武器对比，拖到另一栏发起转移。支持 `is:dupe` 查重复武器、`is:locked` 查锁定、`perk:萤火虫` 查可见词条、`stat:手雷>=30` 或 `power:>=300` 按数值筛选。多个条件用空格组合。跨角色转移会经由保险库，取出失败时请先同步核对位置。
 - 保险库内的武器按 [DIM 社区清单](https://github.com/48klocs/dim-wish-list-sources) 和 [Aegis 终局分析](https://docs.google.com/spreadsheets/d/1JM-0SlxVDAi-C6rGVlLxa-J1WGewEeL8Qvq4htWZHhY/) 匹配。点徽标筛选，打开物品可查看原组合、出处和需要切换的 Perk。只有负面清单明确点名的版本才可能进入「可拆候选」。详见[清单版本与评价规则](tools/wishlist.md)。
 - 连接后，「我的守护者」支持按角色查物品与词条、对照同名武器、查看配装建议、收藏进度和近期活动。开启自动匹配后，可通过游戏小窗打开对应活动攻略。

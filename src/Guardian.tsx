@@ -975,7 +975,15 @@ function EquipmentSlots({ profile }: { profile: Profile }) {
       {profile.loadouts.map((v) => (
         <div className="slot-row" key={v.index}>
           <b>配装 {v.index + 1}</b>
-          <small>{v.items.join(' · ')}</small>
+          <small>
+            {v.items.join(' · ')}
+            {!!v.plugs?.length && (
+              <>
+                <br />
+                模组与技能 · {v.plugs.join(' · ')}
+              </>
+            )}
+          </small>
           <EquipmentAction action="equipLoadout" arg={String(v.index)} label="应用到游戏" />
         </div>
       ))}

@@ -266,7 +266,7 @@ export function Services() {
                   本地备份
                 </h2>
                 <p>
-                  包含各账号的本地收藏、攻略进度、笔记、方案与审核记录。备份文件不含凭证与角色库存。文件含个人记录，请勿公开分享。
+                  包含各账号的本地收藏、攻略进度、笔记、方案、分工、审核记录与本地机制图。备份文件不含凭证与角色库存。文件含个人记录，请勿公开分享。
                 </p>
                 <div className="actions">
                   <button className="primary" disabled={!!busy} onClick={() => send('backup')}>
@@ -278,6 +278,13 @@ export function Services() {
                     备份目录
                   </button>
                 </div>
+                <details className="svcMove">
+                  <summary>换电脑时如何带走数据</summary>
+                  <p>
+                    在这台电脑点击「立即备份」，到备份目录中复制刚创建的
+                    Orbit-*.db。新电脑运行同版或更新版，点击「备份目录」并将文件放入，再刷新选择该文件。请只恢复自己的备份，恢复前会保存一份当前数据。使用同一账号重新授权后查看个人内容，服务密钥和每周任务需在新电脑单独配置。
+                  </p>
+                </details>
                 {s.backups.length > 0 && (
                   <div className="svc-row">
                     <select

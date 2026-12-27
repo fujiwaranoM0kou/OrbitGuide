@@ -92,6 +92,7 @@ const slides = [
   ['vault-of-glass', '突袭 · 玻璃宝库', '玻璃宝库', '浏览玻璃宝库的图文与视频攻略。', '查看原作', 2],
   ['prophecy', '地牢 · 预言', '预言', '查看地牢实战视频与图文指南。', '查看原作', 4],
 ] as const
+import { AgendaStrip } from './Agenda'
 export function Home() {
   const [slide, go] = useState(0)
   const [id, tag, title, desc, cta, n] = slides[slide]
@@ -145,6 +146,7 @@ export function Home() {
           </button>
         </div>
       </section>
+      <AgendaStrip />
       <div className="homegrid">
         <div>
           <div className="sectionTitle">

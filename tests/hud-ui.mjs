@@ -23,6 +23,25 @@ try {
   assert.equal(content.route, book['salvations-edge'].name)
   assert.match(content.body, /真理/)
   assert.equal(content.source, '手动固定')
+  assert.ok(content.links.some((v) => v.url.endsWith('/salvations-edge#enc-verity')))
+  assert.ok(content.links.some((v) => v.url.endsWith('/tools/verity')))
+  assert.ok(content.links[0].caption.startsWith('中文'))
+  const current = Object.values(book).filter((p) => !p.old && ['地牢', '突袭'].includes(p.category))
+  let checked = 0
+  const mapKeys = new Set()
+  for (const path of current)
+    for (const [step] of path.steps.entries()) {
+      const body = panelFeed(empty, undefined, { key: path.key, step })
+      const chapter = body.links.find(
+        (l) => l.url.includes('atlas.ryndi.dev/activity/') && l.url.includes('#enc-'),
+      )
+      assert.ok(chapter, path.key + ' ' + step)
+      assert.ok(!mapKeys.has(chapter.url))
+      mapKeys.add(chapter.url)
+      if (chapter.kind === 'map') checked++
+    }
+  assert.ok(mapKeys.size >= 78 && checked >= 60)
+  console.log('Verified', mapKeys.size, 'distinct Endgame Atlas encounter anchors,', checked, 'with maps.')
   const base = 'http://127.0.0.1:' + server.httpServer.address().port
   browser = await chromium.launch({ channel: 'msedge', headless: true })
   const page = await browser.newPage()
@@ -51,13 +70,16 @@ try {
   await page.waitForFunction(() => !!window.orbitEvent)
   for (const scale of [75, 100, 145]) {
     for (const editing of [false, true]) {
-      for (const kind of ['step', 'route']) {
+      for (const kind of ['step', 'route', 'tactic', 'diagram']) {
         const box = { scale, alpha: 90, enabled: true }
         const width = Math.round((366 * scale) / 100),
-          height = Math.round(((kind === 'step' ? 172 : 117) * scale) / 100) + (editing ? 40 : 0)
+          height =
+            Math.round(({ step: 172, route: 117, diagram: 284, tactic: 142 }[kind] * scale) / 100) +
+            (editing ? 40 : 0)
         await page.setViewportSize({ width, height })
         await page.evaluate((obj) => window.orbitEvent('widgets', obj), {
-          content,
+          content: { ...content, canMark: true },
+          duty: '分工'.repeat(30),
           kind,
           box,
           editing,
@@ -76,12 +98,32 @@ try {
           measure.every((d) => d[0] <= 1 && d[1] <= 1),
           JSON.stringify({ measure, kind, editing, scale }),
         )
-        if (editing && kind === 'route') await page.locator('.segments button').first().click()
+        if (editing && kind === 'tactic') {
+          const quick = page.locator('.quickLink').first()
+          await quick.click()
+          assert.deepEqual(await page.evaluate(() => window.calls.at(-1)), [
+            'source',
+            { url: content.links[0].url, point: content.point },
+          ])
+          if (content.links.length > 3) {
+            await page.getByTitle('切换资料').click()
+            assert.equal(await page.locator('.quickLink').count(), content.links.length - 3)
+          }
+          await page.getByTitle('此组件恢复自动排列').click()
+          assert.equal(await page.evaluate(() => window.calls.at(-1)[0]), 'align')
+        }
+        if (editing && kind === 'route') {
+          await page.locator('.markStep').click()
+          assert.deepEqual(await page.evaluate(() => window.calls.at(-1)), ['mark', { point: content.point }])
+          await page.locator('.segments button').first().click()
+        }
+        if (!editing) assert.equal(await page.locator('button:enabled').count(), 0)
       }
     }
   }
   const long = Object.values(book).find((path) => path.steps.length >= 20)
   const longContent = panelFeed(empty, undefined, { key: long.key, step: 0 })
+  await page.setViewportSize({ width: 366, height: 157 })
   await page.evaluate((obj) => window.orbitEvent('widgets', obj), {
     content: longContent,
     kind: 'route',

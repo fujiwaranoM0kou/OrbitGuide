@@ -1,0 +1,173 @@
+.vjBox,
+.vjEntry,
+.vjPiece,
+.vjChoice {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.vjBox {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: var(--curve);
+  padding: 16px 18px;
+  margin: 0 0 15px;
+  font-size: 13px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  scroll-margin-top: 14px;
+}
+.vjBox small,
+.vjBox summary,
+.vjBox label {
+  font-size: 12px;
+  color: #b8bfd6;
+}
+.vjBox summary {
+  cursor: pointer;
+  padding: 5px 0;
+}
+.vjBox details > summary:hover,
+.vjBox .vjLine > svg {
+  color: var(--pale);
+}
+.vjBox p {
+  margin: 6px 0;
+}
+.vjBox .vjLine {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.vjBox .vjLine .grow {
+  flex: 1;
+}
+.vjBox input:not([type='checkbox']),
+.vjBox select {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: #121524;
+  padding: 7px 9px;
+  font-size: 12px;
+  color: inherit;
+  max-width: 100%;
+  min-width: 0;
+  text-overflow: ellipsis;
+}
+.vjBox .vjLine input:not([type='checkbox']) {
+  flex: 1 1 163px;
+}
+.vjBox .vjLine select {
+  width: auto;
+  flex: 1 1 141px;
+  max-width: min(100%, 300px);
+}
+.vjBox .vjLine select[aria-label='选择武器版本'] {
+  flex: 2 1 247px;
+}
+.vjBox input[type='checkbox'] {
+  accent-color: #bfa9fc;
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+.vjBox button {
+  font-size: 12px;
+  white-space: normal;
+  max-width: 100%;
+}
+.vjBox button[aria-pressed='true'],
+.vjPerk {
+  color: var(--pale);
+  background: #b8a9ff1c;
+  border-color: #a58ad26e;
+}
+.vjBox button.link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  text-align: left;
+}
+.vjBox button.link svg {
+  flex-shrink: 0;
+}
+.vjBox .icon {
+  flex-shrink: 0;
+}
+.vjBox .vjDone {
+  color: #80e4c5;
+}
+.vjPerk {
+  border-radius: 5px;
+  display: inline-block;
+  padding: 3px 8px;
+  font-size: 12px;
+}
+.vjGrid,
+.vjCompare {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 163px), 1fr));
+  gap: 8px;
+}
+.vjGrid label {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+.vjGrid select {
+  width: 100%;
+}
+.vjEntry {
+  border-top: 1px solid var(--border);
+  padding-top: 11px;
+  margin-top: 4px;
+}
+.vjPiece,
+.vjChoice {
+  background: #101421;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 10px;
+  gap: 4px;
+}
+.vjChoice {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  align-items: center;
+}
+.vjChoice button {
+  text-align: left;
+  min-width: 0;
+}
+.vjChoice button:hover {
+  color: var(--pale);
+}
+.vjChoice small {
+  display: block;
+  grid-column: 2;
+}
+.vjCompare {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 195px), 1fr));
+}
+.vjLoad {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  align-items: start;
+}
+.vjBox .vjPiece details label {
+  padding-top: 4px;
+}
+.vjPiece .vjLine {
+  min-height: 21px;
+}
+@media (max-width: 650px) {
+  .vjBox {
+    padding: 12px;
+  }
+  .vjBox .vjLine select {
+    max-width: 100%;
+  }
+}

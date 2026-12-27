@@ -1,0 +1,90 @@
+.enemyRef {
+  background: var(--inset);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 14px 16px;
+  margin: 16px 0;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.enemyRef .enHead,
+.enemyRef .enSwitch,
+.enemyRef dt,
+.enemyRef .enAllies,
+.enemyRef footer {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.enemyRef .enHead {
+  justify-content: space-between;
+}
+.enemyRef .enSwitch,
+.enemyRef .enAllies button {
+  font-size: 12px;
+  color: var(--pale);
+  padding: 5px 9px;
+  border-radius: 6px;
+  background: #af9cff10;
+  border: 1px solid #b49cff28;
+}
+.enemyRef .enSwitch[aria-pressed='true'],
+.enemyRef .enAllies button:hover {
+  background: #af9cff24;
+  color: #faf9ff;
+}
+.enemyRef dl {
+  margin: 9px 0;
+}
+.enemyRef dl > div {
+  display: grid;
+  grid-template-columns: 86px minmax(0, 1fr);
+  gap: 8px;
+  align-items: baseline;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+}
+.enemyRef dt {
+  font-size: 12px;
+  color: var(--faint);
+}
+.enemyRef dd {
+  margin: 0;
+  color: #e1e5f5;
+}
+.enemyRef .enWeak :is(dt, dd) {
+  color: #ffd18a;
+}
+.enemyRef footer {
+  font-size: 12px;
+  justify-content: space-between;
+}
+.enemyRef footer small,
+.enemyRef .enAllies span {
+  font-size: 11px;
+  color: var(--faint);
+  user-select: text;
+  overflow-wrap: anywhere;
+}
+.enemyRef .enAllies,
+.enemyRef .enCompare {
+  margin-top: 13px;
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+}
+@media (max-width: 420px) {
+  .enemyRef {
+    padding: 12px;
+  }
+  .enemyRef dl > div {
+    display: block;
+  }
+  .enemyRef dd {
+    margin-top: 3px;
+  }
+  .enemyRef .enAllies button {
+    padding-inline: 7px;
+  }
+}

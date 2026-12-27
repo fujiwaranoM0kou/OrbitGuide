@@ -18,6 +18,7 @@ def enrich(data):
         "routes_strikes.json",
         "routes_battles.json",
         "routes_campaign.json",
+        "routes_zh.json",
     ):
         addition = json.loads((ROOT / "tools" / file).read_bytes())
         extra["extra"].extend(addition["extra"])
@@ -37,7 +38,7 @@ def enrich(data):
                             and previous["url"] != row["section"]["url"]
                         ):
                             row["section"].setdefault("other", previous)
-                        bucket[key][sid] = row
+                        bucket[key][sid] = {**bucket[key].get(sid, {}), **row}
                 else:
                     raise ValueError(f"duplicate route source {file} {field} {key}")
     paths = {p["key"]: p for p in data["paths"]}
@@ -107,6 +108,8 @@ def enrich(data):
                         "www.111cn.net",
                         "www.polygon.com",
                         "www.keengamer.com",
+                        "www.9game.cn",
+                        "www.gamersky.com",
                         "www.gamepur.com",
                         "gamerjournalist.com",
                         "culturedvultures.com",

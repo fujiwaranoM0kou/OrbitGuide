@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 
 export async function verifyGuideHealth(page) {
-  const work = JSON.parse(
+  const payload = JSON.parse(
     execFileSync(
       process.platform === 'win32' ? '.venv/Scripts/python.exe' : 'python3',
       [
@@ -11,12 +11,18 @@ export async function verifyGuideHealth(page) {
         '-X',
         'utf8',
         '-c',
-        'from backend.guide_agent import catalog; import json; print(json.dumps(catalog()["bv-BV1154y1s7JL"]))',
+        `from backend.guide_agent import catalog
+from backend.guide_schedule import Weekly
+import json,tempfile
+with tempfile.TemporaryDirectory() as root:
+    state=Weekly(root, True).rpc({"action":"state"})
+    print(json.dumps(dict(work=catalog()["bv-BV1154y1s7JL"],gaps=state["gaps"],chinese=state["chinese"])))`,
       ],
       { encoding: 'utf8' },
     ),
   )
-  await page.evaluate((work) => {
+  const { work } = payload
+  await page.evaluate(({ work, gaps, chinese }) => {
     const original = window.pywebview.api.rpc
     const health = {
       warnings: [],
@@ -33,8 +39,9 @@ export async function verifyGuideHealth(page) {
     window.pywebview.api.rpc = async (action, data) => {
       if (action === 'discovery' && data.action === 'state') return { settings: {}, tasks: [] }
       if (action === 'weekly' && data.action === 'state')
-        return { rows: [row], run: {}, history: [], gaps: {} }
+        return { rows: [row], run: {}, history: [], gaps, chinese }
       if (action === 'guide-health') {
+        if (data.action === 'extended') health.extended = data.enabled
         if (data.action === 'schedule') health.enabled = data.enabled
         if (data.action === 'run') {
           health.checked = 1
@@ -53,15 +60,27 @@ export async function verifyGuideHealth(page) {
       if (action === 'weekly' && data.action === 'review') window.operations.push('review')
       return original(action, data)
     }
-  }, work)
+  }, payload)
   await page.keyboard.press('Escape')
   await page.locator('nav').getByText('攻略更新').first().click()
+  const coverage = page.locator('.wkLang')
+  await coverage.getByText('385 / 803').waitFor()
+  await coverage.click()
+  await page.locator('.wkBar input').fill('阿瓦隆')
+  await page
+    .locator('.wkRow strong')
+    .getByText(/阿瓦隆/)
+    .waitFor()
+  assert.equal(await page.locator('.wkRow .wkPills button').count(), 5)
   const panel = page.locator('.guideHealth')
   await panel.getByText('开启每周检查').click()
   await panel.getByText('关闭每周检查').waitFor()
   await panel.getByText('检查下一批').click()
   await panel.getByText(/1 条警示/).click()
   await panel.locator('article').getByText('访问受限').waitFor()
+  const scope = panel.getByRole('checkbox', { name: '含内置攻略、章节与个人收录' })
+  await scope.check()
+  await panel.getByText(/每隔至少 30 分钟/).waitFor()
   await panel.getByLabel('检查警示类型').selectOption('missing')
   assert.equal(await panel.locator('article').count(), 0)
   await panel.getByLabel('检查警示类型').selectOption('restricted')

@@ -75,7 +75,10 @@ def _register(enabled, exe):
     saved = folder.GetTask(NAME)
     if (
         not saved.Enabled
+        or saved.Definition.Actions.Count != 1
         or saved.Definition.Actions.Item(1).Arguments != "--guide-weekly"
+        or Path(saved.Definition.Actions.Item(1).Path) != exe
+        or Path(saved.Definition.Actions.Item(1).WorkingDirectory) != exe.parent
     ):
         raise c.src.Problem("无法验证每周任务")
 
@@ -161,5 +164,6 @@ class Weekly:
             run=run,
             rows=self.lib.review_rows(),
             gaps=self.lib.gaps(),
+            chinese=self.lib.gaps(chinese=True),
             history=self.lib.get("history", [])[:6],
         )

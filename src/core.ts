@@ -87,6 +87,9 @@ export const defaults = {
 export type Data = {
   autoRoute: boolean
   localSearch: boolean
+  vaultGoals?: import('./guardianTypes').VaultGoal[]
+  vaultSets?: import('./guardianTypes').VaultSet[]
+  agenda?: import('./agendaLogic').Settings
   vaultViews?: Record<string, string>
   vaultMarks: Record<string, string>
   keys: typeof defaults
@@ -107,6 +110,9 @@ export const empty: Data = {
   autoRoute: true,
   localSearch: true,
   keys: defaults,
+  vaultGoals: [],
+  vaultSets: [],
+  agenda: {},
   vaultViews: {},
   vaultMarks: {},
   tiers: {},

@@ -10,6 +10,7 @@ const kinds = {
   limited: '原站限流',
   redirect: '发生跳转',
   renamed: '标题有变',
+  fragment: '定位有变',
   version: '核对版本',
   unknown: '暂未核实',
 }
@@ -28,6 +29,7 @@ type Warning = {
   url: string
   routes: string[]
   published: string
+  origin?: string
   kind: keyof typeof kinds
   reason: string
   checked: number
@@ -41,6 +43,8 @@ type Health = {
   earliest: number
   checked: number
   total: number
+  fresh?: number
+  extended?: boolean
   batch: number
   warnings: Warning[]
   run: { status?: string; finished?: number; done?: number; total?: number }
@@ -142,7 +146,7 @@ export function GuideHealth({ onReview }: { onReview?: (title: string) => void }
         </button>
       </div>
       <small aria-live="polite">
-        已检查 {checked} / {total} 部原作
+        已检查 {checked} / {total} 个来源{health.fresh != null && ' · 近七天检查 ' + health.fresh}
         {run.status && ' · ' + labels[run.status] + ' ' + run.done + ' / ' + run.total}
         {run.finished ? ' · ' + date(run.finished) : ''}
         {enabled && (next > now ? ' · 下次周检 ' + date(next) : total ? ' · 等待后台检查' : ' · 周检已开启')}
@@ -153,9 +157,23 @@ export function GuideHealth({ onReview }: { onReview?: (title: string) => void }
       {expanded && (
         <>
           <div className="wkHead ghTools">
+            <label className="ghExtended">
+              <input
+                type="checkbox"
+                disabled={pending || busy}
+                checked={!!health.extended}
+                onChange={(event) => void send('extended', event.target.checked)}
+              />
+              含内置攻略、章节与个人收录
+            </label>
+          </div>
+          <div className="wkHead ghTools">
             <small className="grow">
-              应用运行期间轮流核对已入库原作，每批至多 {batch}{' '}
-              部，每部每天最多检查一次。只读原站，不调用模型。警示按检查时间从新到旧排列，不会自动撤下攻略。
+              应用运行期间轮流核对原作，每批至多 {batch} 个。
+              {health.extended
+                ? '开启周检后每隔至少 30 分钟续查未覆盖的来源，每个来源每周自动检查一次。'
+                : '每周自动检查一批需单独开启。'}
+              手动检查每个来源每天最多一次。只读原站，视频核对作品信息，图文章节核对静态页面。不会调用模型或自动撤下攻略。
             </small>
             <select
               aria-label="检查警示类型"
@@ -181,7 +199,9 @@ export function GuideHealth({ onReview }: { onReview?: (title: string) => void }
                   <strong className="grow">{r.title}</strong>
                   <small>{date(r.checked)}</small>
                 </div>
-                <small>{[r.site, r.published, ...r.routes].filter(Boolean).join(' · ')}</small>
+                <small>
+                  {[r.origin || '已入库', r.site, r.published, ...r.routes].filter(Boolean).join(' · ')}
+                </small>
                 <p>
                   {r.reason}
                   {r.current && ' 现标题「' + r.current + '」'}
@@ -189,7 +209,7 @@ export function GuideHealth({ onReview }: { onReview?: (title: string) => void }
                 </p>
                 <div className="wkHead">
                   {r.url && <LinkBtn url={r.url}>打开原作</LinkBtn>}
-                  {onReview && (
+                  {onReview && !r.origin && (
                     <button className="link" onClick={() => locate(r.title)}>
                       定位到已入库关联
                     </button>

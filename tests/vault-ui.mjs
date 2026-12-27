@@ -99,6 +99,10 @@ try {
               window.views = data.value
               return ''
             }
+            if (action === 'save' && ['vaultGoals', 'vaultSets'].includes(data.key)) {
+              window[data.key] = data.value
+              return ''
+            }
             if (action === 'equipment' || action === 'bungie') window.operations.push(action)
             return null
           },
@@ -130,6 +134,38 @@ try {
   }
   await open()
   await checkWidth()
+  if (process.argv.includes('--projects')) {
+    await page.setViewportSize({ width: 945, height: 705 })
+    await click('目标武器')
+    await page.getByLabel('查找目标武器').fill('2366022261')
+    await page.getByLabel('选择武器版本').selectOption('2366022261')
+    await page.getByLabel('目标插槽 4', { exact: true }).selectOption('968510818')
+    await page.getByLabel('目标插槽 5', { exact: true }).selectOption('2594592626')
+    await click('追踪此组合')
+    await page.getByText('已达成 · 1 件').waitFor()
+    assert.equal(await page.evaluate(() => window.vaultGoals[0].perks.length), 2)
+    await filter('is:goal', 1)
+    await checkWidth()
+    await click('我的套装')
+    await page.getByLabel('套装 动能武器').selectOption('2')
+    await page.getByLabel('本机套装名称').fill('预览穿戴')
+    await click('保存本机套装')
+    await page.getByText('预览穿戴 · 1 件').waitFor()
+    await filter('is:set', 1)
+    await click('预览应用')
+    await page.getByText('转移 0 件 · 穿戴 1 件 · 插槽 0 项 · 写入 1 次').waitFor()
+    await checkWidth()
+    await click('同类比较')
+    await page.locator('.vjChoice input').nth(0).check()
+    await page.locator('.vjChoice input').nth(1).check()
+    await click('并排对比')
+    await page.getByText('完整组合适用玩法').waitFor()
+    await page.keyboard.press('Escape')
+    await checkWidth()
+    assert.deepEqual(await page.evaluate(() => window.operations), [])
+    await open()
+    console.error('Vault projects UI passed: exact perk goal, stored instance set, preview and comparison.')
+  }
   await shot('board')
   await page.locator('nav').getByText('我的守护者').first().click()
   await page.getByLabel('搜索已有物品').fill('T0')

@@ -191,3 +191,126 @@ footer {
     display: none;
   }
 }
+.hudFrame.tactic {
+  background: linear-gradient(115deg, #292337, #111625 80%);
+  border-color: #edb7df;
+}
+.tactic header {
+  font-size: 15px;
+}
+.tactic header svg,
+.tactic small {
+  color: #f6b8dd;
+}
+.tactic small {
+  max-width: 48%;
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tactic p {
+  -webkit-line-clamp: 3;
+  overflow-wrap: anywhere;
+  line-height: 1.43;
+  font-size: 13px;
+}
+.tactic .roleText {
+  color: #fff2cc;
+  font-size: 14px;
+}
+.tactic footer {
+  justify-content: flex-start;
+}
+.tactic:not(.editing) footer span:last-child {
+  margin-left: auto;
+  flex: none;
+}
+.quickLink {
+  color: #bfd9fa;
+  background: #8eb8ed19;
+  font-size: 11px;
+  line-height: 1.5;
+}
+.quickLink.map {
+  background: #f5c27d19;
+  color: #ffd79d;
+}
+.quickLink.tool,
+.markStep {
+  color: #a4f4df;
+  background: #84dec41c;
+}
+.quickLink span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.step footer button {
+  padding: 4px 7px;
+}
+.stepProgress {
+  flex: none;
+  height: 2px;
+  background: #ffffff1f;
+}
+.stepProgress i {
+  display: block;
+  height: 2px;
+  background: linear-gradient(90deg, #877cbf, #d8c2ff);
+}
+.step article {
+  gap: 4px;
+}
+.step p {
+  line-height: 1.46;
+  overflow-wrap: anywhere;
+}
+.hudFrame.route article {
+  padding-top: 11px;
+  padding-bottom: 9px;
+  gap: 5px;
+}
+.route .markStep {
+  padding: 2px 6px;
+}
+.segments [aria-current] {
+  font-weight: 650;
+}
+.quickLink,
+.design button,
+.markStep,
+footer button {
+  white-space: nowrap;
+}
+.design span {
+  min-width: 36px;
+}
+button:focus-visible {
+  outline: 2px solid #ba9ef8;
+  outline-offset: 1px;
+}
+button:disabled {
+  cursor: default;
+}
+button:disabled:not(.segments button) {
+  opacity: 0.38;
+}
+@media (max-width: 333px) {
+  .design span svg {
+    display: none;
+  }
+  .design button {
+    padding: 3px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hudFrame:not(.editing, .reduce) article {
+    animation: panel-in 140ms ease-out;
+  }
+  @keyframes panel-in {
+    from {
+      opacity: 0.4;
+      filter: brightness(0.92);
+    }
+  }
+}

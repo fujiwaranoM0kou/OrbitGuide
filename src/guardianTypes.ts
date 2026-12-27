@@ -52,6 +52,13 @@ export type WishInfo = {
 }
 
 export type OwnedItem = {
+  loadoutSockets?: {
+    slot: number
+    hash: number
+    name: string
+    kind: string
+    available: { hash: number; name: string }[]
+  }[]
   gearTier?: number | null
   socketColumns?: import('./vaultRules').PerkColumn[]
   activeOnly?: boolean
@@ -93,10 +100,16 @@ export type GuardianCharacter = {
 }
 
 export type Profile = {
+  versionsOwned?: number
+  fieldProgress?: Record<
+    string,
+    { complete?: boolean; goals: { hash: number; value: number; total: number }[] }
+  >
+  emptyLoadouts?: number[]
   wishlist?: WishInfo
   wishlistError?: string
   updatedAt?: string
-  loadouts?: { index: number; items: string[] }[]
+  loadouts?: { index: number; items: string[]; itemIds?: string[]; plugs?: string[] }[]
   inventoryWarning?: string
   vaultUsed?: number
   vaultCapacity?: number
@@ -108,4 +121,27 @@ export type Profile = {
   collections?: { obtained: number; total: number }
   records?: { completed: number; total: number; score?: number }
   milestones: { name: string; hash: number; endsAt?: string }[]
+}
+
+export type VaultGoal = {
+  id: string
+  hash: number
+  name: string
+  perks: { hash: number; name: string }[]
+  mode: RollMode
+}
+export type VaultLoadItem = {
+  instanceId: string
+  hash: number
+  name: string
+  slot: string
+  sockets: { slot: number; hash: number; name: string }[]
+}
+export type VaultSet = {
+  id: string
+  name: string
+  characterId: string
+  items: VaultLoadItem[]
+  subclass?: { name: string; perks: string[] }
+  updated: string
 }

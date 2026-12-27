@@ -31,6 +31,7 @@ import {
 } from './semantic'
 import { Favorite, Keys, useApp } from './ui'
 import './guideAssistant.css'
+import { LocalAnswers, usePersonalAnswers, useLaunch } from './Agenda'
 
 const examples = ['救赎边缘老四怎么打', '狼头催化怎么拿', '冰泰怎么保命', '虚猎 PvP 图文', '刚回坑怎么提光']
 const starter = ['新手入坑', '回坑光等', '萌新武器该不该留', '黑话', '红框武器是什么', '宗师日落勇士']
@@ -207,6 +208,10 @@ export function GuideAssistant({ initialQuery = '' }: { initialQuery?: string })
   const [rank, setRank] = useState<{ signature: string; result: Ranking }>()
   const scope = useActivityScope(state, data.localSearch)
   const raw = q.trim()
+  const personal = usePersonalAnswers(raw)
+  const launch = useLaunch()
+  const [forceGuides, toggleGuides] = useState('')
+  const localAnswer = personal && forceGuides !== raw ? personal : undefined
   const activity = currentActivity(state)
   const local = scope.scoped ? scope.location?.path : undefined
   useEffect(() => {
@@ -227,6 +232,7 @@ export function GuideAssistant({ initialQuery = '' }: { initialQuery?: string })
     }
   }, [])
   function ask(next: string) {
+    toggleGuides('')
     query(next)
     filter('全部')
     point(-1)
@@ -338,6 +344,20 @@ export function GuideAssistant({ initialQuery = '' }: { initialQuery?: string })
                 e.stopPropagation()
                 suggest('')
               }
+              if (localAnswer) {
+                if (e.key === 'Enter' || e.key === 'ArrowDown') {
+                  e.preventDefault()
+                  e.stopPropagation()
+                  if (e.key === 'Enter') {
+                    const first = localAnswer.rows[0]
+                    if (first) launch(first)
+                  } else
+                    document
+                      .querySelector<HTMLButtonElement>('.dayAnswer .dayContent:not(:disabled)')
+                      ?.focus()
+                }
+                return
+              }
               if (['ArrowDown', 'ArrowUp'].includes(e.key) && results.length) {
                 e.preventDefault()
                 e.stopPropagation()
@@ -388,148 +408,156 @@ export function GuideAssistant({ initialQuery = '' }: { initialQuery?: string })
             ))}
         </div>
       </div>
-      <div className="ga-layout">
-        <div className="ga-side">
-          {(!mini || !raw) && <Context items={recs} ask={suggest} />}
-          {window.pywebview && (canRank || !mini) && (
-            <details className="ga-ai">
-              <summary>
-                <Sparkles size={16} />
-                DeepSeek 重排
-                <ChevronDown size={15} />
-              </summary>
-              {!service?.enabled ? (
-                <>
-                  <p>
-                    本机检索可直接使用。如需按原题和标签重排，请在「攻略更新 → 服务配置」选择 DeepSeek 官方。
-                  </p>
-                  <button className="btn" onClick={() => nav('discovery')}>
-                    攻略更新 <ArrowRight size={14} />
-                  </button>
-                </>
-              ) : !canRank ? (
-                <p>输入检索词并匹配至少两篇内置原作后可用。当前活动推荐仅在本机进行。</p>
-              ) : (
-                <>
-                  <small>{service.model}</small>
-                  <p>仅发送以下检索词与 {ids.length} 篇内置原作的标题和标签。每次点击发起一次计费请求。</p>
-                  <strong>{terms.join(' · ')}</strong>
-                  <button className="btn" disabled={busy || !!ranked?.picks} onClick={rerank}>
-                    {busy ? (
-                      <>
-                        <LoaderCircle className="spin" size={14} />
-                        重排中…
-                      </>
-                    ) : (
-                      '付费重排一次'
-                    )}
-                  </button>
-                  {ranked && (
-                    <button className="btn" onClick={() => setRank(undefined)}>
-                      恢复本机排序
+      <LocalAnswers raw={raw} ask={suggest} result={localAnswer} />
+      {localAnswer ? (
+        <button className="btn" onClick={() => toggleGuides(raw)}>
+          继续查找相关攻略 <ArrowRight size={14} />
+        </button>
+      ) : (
+        <div className="ga-layout">
+          <div className="ga-side">
+            {(!mini || !raw) && <Context items={recs} ask={suggest} />}
+            {window.pywebview && (canRank || !mini) && (
+              <details className="ga-ai">
+                <summary>
+                  <Sparkles size={16} />
+                  DeepSeek 重排
+                  <ChevronDown size={15} />
+                </summary>
+                {!service?.enabled ? (
+                  <>
+                    <p>
+                      本机检索可直接使用。如需按原题和标签重排，请在「攻略更新 → 服务配置」选择 DeepSeek
+                      官方。
+                    </p>
+                    <button className="btn" onClick={() => nav('discovery')}>
+                      攻略更新 <ArrowRight size={14} />
                     </button>
-                  )}
-                  {ranked?.usage && (
-                    <small>
-                      用量 · 输入 {ranked.usage[0]}，输出 {ranked.usage[1]} tokens
-                    </small>
-                  )}
-                </>
-              )}
-            </details>
-          )}
-          {!mini && (
-            <section className="ga-info">
-              <button onClick={() => nav('routes')}>
-                <Route size={16} />
-                浏览副本导航
-                <ArrowRight size={15} />
-              </button>
-              <button onClick={() => nav('build')}>
-                <BookOpen size={16} />
-                浏览配装攻略
-                <ArrowRight size={15} />
-              </button>
-            </section>
-          )}
-        </div>
-        <div className="ga-body">
-          <div className="ga-caption">
-            <h2>{heading}</h2>
-            <small aria-live="polite">
-              {visible.length} 条 · {ranked?.picks?.length ? '已核验原文片段' : '本机检索'}
-            </small>
-          </div>
-          {raw && (matches.terms.length > 0 || (matches.contextual && !local)) && (
-            <div className="ga-terms">
-              {!local && matches.contextual && activity && (
-                <b>当前活动 · {matches.scope?.name || activity.name}</b>
-              )}
-              {matches.terms.slice(0, 8).map((t) => (
-                <span key={t}>{t}</span>
-              ))}
-            </div>
-          )}
-          {raw && choices.length > 2 && (
-            <div className="ga-filters">
-              <ListFilter size={16} />
-              {choices.map((k) => (
-                <button
-                  key={k}
-                  aria-pressed={selected === k}
-                  onClick={() => {
-                    filter(k)
-                    point(-1)
-                    show(6)
-                  }}
-                >
-                  {k}
-                </button>
-              ))}
-            </div>
-          )}
-          {matches.notice && <p className="ga-note">{matches.notice}</p>}
-          {ranked && (
-            <p className="ga-note" role="status">
-              {ranked.error
-                ? ranked.error + '，已保留本机排序。'
-                : ranked.picks?.length
-                  ? 'DeepSeek 已重排。下方引文均来自对应原题或标签。'
-                  : '没有足够的原文证据，已保留本机排序。'}
-            </p>
-          )}
-          <div className="ga-list">
-            {results.map((hit, i) => (
-              <Result
-                key={hit.item.id}
-                hit={hit}
-                active={i === cursor}
-                quote={ranked?.picks?.find((p) => p.id === hit.item.id)?.quote}
-              />
-            ))}
-            {!results.length && (
-              <div className="ga-empty">
-                <Search size={22} />
-                <strong>未找到匹配的攻略</strong>
-                <p>试试完整活动名、职业或装备别名。</p>
-                <button className="btn" onClick={() => nav('routes')}>
+                  </>
+                ) : !canRank ? (
+                  <p>输入检索词并匹配至少两篇内置原作后可用。当前活动推荐仅在本机进行。</p>
+                ) : (
+                  <>
+                    <small>{service.model}</small>
+                    <p>仅发送以下检索词与 {ids.length} 篇内置原作的标题和标签。每次点击发起一次计费请求。</p>
+                    <strong>{terms.join(' · ')}</strong>
+                    <button className="btn" disabled={busy || !!ranked?.picks} onClick={rerank}>
+                      {busy ? (
+                        <>
+                          <LoaderCircle className="spin" size={14} />
+                          重排中…
+                        </>
+                      ) : (
+                        '付费重排一次'
+                      )}
+                    </button>
+                    {ranked && (
+                      <button className="btn" onClick={() => setRank(undefined)}>
+                        恢复本机排序
+                      </button>
+                    )}
+                    {ranked?.usage && (
+                      <small>
+                        用量 · 输入 {ranked.usage[0]}，输出 {ranked.usage[1]} tokens
+                      </small>
+                    )}
+                  </>
+                )}
+              </details>
+            )}
+            {!mini && (
+              <section className="ga-info">
+                <button onClick={() => nav('routes')}>
+                  <Route size={16} />
                   浏览副本导航
+                  <ArrowRight size={15} />
                 </button>
-              </div>
+                <button onClick={() => nav('build')}>
+                  <BookOpen size={16} />
+                  浏览配装攻略
+                  <ArrowRight size={15} />
+                </button>
+              </section>
             )}
           </div>
-          {results.length < visible.length && (
-            <button className="btn ga-more" onClick={() => show(count + 6)}>
-              查看更多 <ChevronDown size={15} />
-            </button>
-          )}
-          {raw && !mini && window.pywebview && matches.scope && (
-            <button className="btn ga-more" onClick={() => nav('discover-' + matches.scope!.key)}>
-              检索「{matches.scope.name}」新攻略 <ArrowRight size={15} />
-            </button>
-          )}
+          <div className="ga-body">
+            <div className="ga-caption">
+              <h2>{heading}</h2>
+              <small aria-live="polite">
+                {visible.length} 条 · {ranked?.picks?.length ? '已核验原文片段' : '本机检索'}
+              </small>
+            </div>
+            {raw && (matches.terms.length > 0 || (matches.contextual && !local)) && (
+              <div className="ga-terms">
+                {!local && matches.contextual && activity && (
+                  <b>当前活动 · {matches.scope?.name || activity.name}</b>
+                )}
+                {matches.terms.slice(0, 8).map((t) => (
+                  <span key={t}>{t}</span>
+                ))}
+              </div>
+            )}
+            {raw && choices.length > 2 && (
+              <div className="ga-filters">
+                <ListFilter size={16} />
+                {choices.map((k) => (
+                  <button
+                    key={k}
+                    aria-pressed={selected === k}
+                    onClick={() => {
+                      filter(k)
+                      point(-1)
+                      show(6)
+                    }}
+                  >
+                    {k}
+                  </button>
+                ))}
+              </div>
+            )}
+            {matches.notice && <p className="ga-note">{matches.notice}</p>}
+            {ranked && (
+              <p className="ga-note" role="status">
+                {ranked.error
+                  ? ranked.error + '，已保留本机排序。'
+                  : ranked.picks?.length
+                    ? 'DeepSeek 已重排。下方引文均来自对应原题或标签。'
+                    : '没有足够的原文证据，已保留本机排序。'}
+              </p>
+            )}
+            <div className="ga-list">
+              {results.map((hit, i) => (
+                <Result
+                  key={hit.item.id}
+                  hit={hit}
+                  active={i === cursor}
+                  quote={ranked?.picks?.find((p) => p.id === hit.item.id)?.quote}
+                />
+              ))}
+              {!results.length && (
+                <div className="ga-empty">
+                  <Search size={22} />
+                  <strong>未找到匹配的攻略</strong>
+                  <p>试试完整活动名、职业或装备别名。</p>
+                  <button className="btn" onClick={() => nav('routes')}>
+                    浏览副本导航
+                  </button>
+                </div>
+              )}
+            </div>
+            {results.length < visible.length && (
+              <button className="btn ga-more" onClick={() => show(count + 6)}>
+                查看更多 <ChevronDown size={15} />
+              </button>
+            )}
+            {raw && !mini && window.pywebview && matches.scope && (
+              <button className="btn ga-more" onClick={() => nav('discover-' + matches.scope!.key)}>
+                检索「{matches.scope.name}」新攻略 <ArrowRight size={15} />
+              </button>
+            )}
+          </div>
         </div>
-      </div>
+      )}
     </div>
   )
 }

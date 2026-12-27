@@ -17,12 +17,14 @@ import sys
 
 if __package__:
     from .wishlist import rate_inventory, set_perk_pools
+    from .field_progress import collect
 else:
     from wishlist import rate_inventory, set_perk_pools
+    from field_progress import collect
 
 # Profile inventory and currencies, characters/inventories/progression/activities/equipment,
 # instance-specific data and active perks/stats/sockets, collectible and record flags.
-COMPONENTS = "102,103,200,201,202,204,205,206,300,302,304,305,310,800,900"
+COMPONENTS = "100,102,103,200,201,202,204,205,206,300,302,304,305,310,800,900"
 ACTIVITY_COMPONENTS = "200,204"
 ROLES = ("泰坦", "猎人", "术士", "通用")
 RACES = ("人类", "觉醒者", "Exo")
@@ -333,6 +335,59 @@ def _perks(components, iid):
     return _unique(names)
 
 
+def _loadout_sockets(components, iid):
+    """Limit changes to explicitly reusable mod and weapon trait choices."""
+    items = definitions()["items"]
+    reusable = (_data(components, "reusablePlugs").get(iid) or {}).get("plugs") or {}
+    sockets = (_data(components, "sockets").get(iid) or {}).get("sockets") or []
+
+    def allowed(item):
+        return bool(
+            item
+            and item[2] == 19
+            and "弃用" not in item[3]
+            and (
+                item[3].endswith(("护甲模组", "武器模组"))
+                or item[3] in ("特性", "强化特性", "特征", "强化特征")
+            )
+        )
+
+    rows = []
+    for slot, socket in enumerate(sockets):
+        if (
+            not socket
+            or socket.get("isEnabled") is not True
+            or socket.get("isVisible") is not True
+        ):
+            continue
+        active = socket.get("plugHash")
+        definition = items.get(str(active))
+        if not allowed(definition):
+            continue
+        available = []
+        for plug in reusable.get(str(slot), []) or []:
+            h = plug.get("plugItemHash") if isinstance(plug, dict) else None
+            dest = items.get(str(h))
+            if (
+                not allowed(dest)
+                or h == active
+                or plug.get("canInsert") is not True
+                or plug.get("enabled") is not True
+            ):
+                continue
+            available.append(dict(hash=h, name=dest[0]))
+        rows.append(
+            dict(
+                slot=slot,
+                hash=active,
+                name=definition[0],
+                kind=definition[3],
+                available=available,
+            )
+        )
+    return rows
+
+
 def _item(raw, components, cid, location):
     row = describe_item(raw.get("itemHash"))
     iid = _instance_id(raw)
@@ -399,6 +454,10 @@ def _item(raw, components, cid, location):
         if key:
             row["stats"][key] = value
     row["perks"] = _perks(components, iid)
+    if row["category"] in ("武器", "装备"):
+        choices = _loadout_sockets(components, iid)
+        if choices:
+            row["loadoutSockets"] = choices
     return row
 
 
@@ -555,16 +614,59 @@ def fetch_profile(
     }
     slots = (_data(raw, "characterLoadouts").get(cid) or {}).get("loadouts") or []
     result["loadouts"] = []
+    result["emptyLoadouts"] = []
+    result["fieldProgress"] = collect(raw, cid)
+    versions = _data(raw, "profile").get("versionsOwned")
+    if type(versions) is int and versions >= 0:
+        result["versionsOwned"] = versions
     for index, slot in enumerate(slots):
+        if not isinstance(slot, dict) or not isinstance(slot.get("items"), list):
+            continue
+        entries = slot["items"]
+        if not entries or all(
+            isinstance(v, dict)
+            and str(v.get("itemInstanceId")) == "0"
+            and not any(v.get("plugItemHashes") or [])
+            for v in entries
+        ):
+            result["emptyLoadouts"].append(index)
+            continue
         ids = [
-            str(i.get("itemInstanceId") or "")
-            for i in ((slot or {}).get("items") or [])
+            str(i.get("itemInstanceId") or "") for i in entries if isinstance(i, dict)
         ]
         valid = [i for i in ids if i.isdigit() and int(i) > 0]
         if valid:
             result["loadouts"].append(
                 {
                     "index": index,
+                    "itemIds": valid,
+                    # Keep item and socket positions, including zeroes, unknown
+                    # hashes and repeated plugs. The names below are for display.
+                    "slotItems": [
+                        {
+                            "itemInstanceId": str(i.get("itemInstanceId", "")),
+                            "plugItemHashes": list(i.get("plugItemHashes") or []),
+                        }
+                        if isinstance(i, dict)
+                        else None
+                        for i in entries
+                    ],
+                    "plugs": _unique(
+                        [
+                            row[0]
+                            for i in entries
+                            if isinstance(i, dict)
+                            for h in (i.get("plugItemHashes") or [])
+                            if h
+                            and (row := definitions()["items"].get(str(h)))
+                            and (
+                                "模组" in row[3]
+                                or row[3].endswith(
+                                    ("星相", "碎片", "技能", "手雷", "超能")
+                                )
+                            )
+                        ]
+                    ),
                     "items": [equipped.get(i, "未识别的物品 " + i) for i in valid],
                 }
             )

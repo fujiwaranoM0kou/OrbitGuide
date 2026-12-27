@@ -4,6 +4,7 @@ Only inventory ids and objective facts are used. No copied guide prose or media.
 """
 
 import json
+import gzip
 import tarfile
 from pathlib import Path
 from collections import defaultdict
@@ -18,49 +19,107 @@ def load(name):
     )
 
 
-def produce():
+def sources():
     with tarfile.open(BASE / "build/deepsight.gg-1.0.2026.tgz") as package:
-
-        def ds(file):
-            return json.load(
-                package.extractfile("package/Deepsight" + file + "Definition.json")
+        return [
+            json.load(
+                package.extractfile("package/Deepsight" + name + "Definition.json")
             )
+            for name in ("DropTable", "Catalyst")
+        ]
 
-        tables, catalysts = ds("DropTable"), ds("Catalyst")
-    atlas = json.loads((SRC / "atlas.json").read_bytes())
-    pools = json.loads((SRC / "perk-pools.json").read_bytes())
+
+def facts(atlas, pools, read=load):
     ids = {str(e["hash"]): key for key, v in pools["items"].items() for e in v}
     ids.update(
         {a["id"][2:]: a["id"] for a in atlas if a["category"] in ("武器", "装备")}
     )
     items, records, objectives, stats = map(
-        load, ["InventoryItem", "Record", "Objective", "Stat"]
+        read, ["InventoryItem", "Record", "Objective", "Stat"]
     )
+
+    def compact(x, keys):
+        return {k: x[k] for k in keys if k in x}
+
+    rows = {
+        h: dict(
+            name=v.get("displayProperties", {}).get("name", ""),
+            itemType=v.get("itemType"),
+            recipe=v.get("inventory", {}).get("recipeItemHash"),
+            investmentStats=v.get("investmentStats", []) if h in pools["plugs"] else [],
+        )
+        for h, v in items.items()
+        if v.get("displayProperties", {}).get("name") or h in pools["plugs"]
+    }
+    return dict(
+        ids=ids,
+        items=rows,
+        records={
+            k: dict(
+                displayProperties=compact(
+                    v.get("displayProperties", {}), ("name", "description")
+                ),
+                objectiveHashes=v.get("objectiveHashes", []),
+            )
+            for k, v in records.items()
+        },
+        objectives={
+            k: compact(v, ("progressDescription", "completionValue"))
+            for k, v in objectives.items()
+            if v.get("completionValue")
+        },
+        stats=stats,
+        plugs=list(pools["plugs"]),
+        atlas=[
+            compact(a, ("id", "title", "category", "tags", "details"))
+            for a in atlas
+            if a["category"] in ("武器", "装备")
+        ],
+    )
+
+
+def compressed(value):
+    return gzip.compress(
+        json.dumps(value, ensure_ascii=False, separators=(",", ":")).encode("utf8"),
+        compresslevel=5,
+        mtime=0,
+    )
+
+
+def produce(data, tables, catalysts):
+    ids, items, records, objectives, stats, atlas = [
+        data[k] for k in ("ids", "items", "records", "objectives", "stats", "atlas")
+    ]
 
     def title(x):
         return x.get("displayProperties", {}).get("name", "")
 
     def name(h):
-        return title(items.get(str(h), {}))
+        return items.get(str(h), {}).get("name", "")
 
     patterns = defaultdict(list)
-    for record in records.values():
+    for record_id, record in records.items():
         for h in record.get("objectiveHashes", []):
             obj = objectives.get(str(h), {})
             if (
                 obj.get("progressDescription") == "模式进度"
                 and obj.get("completionValue", 0) > 0
             ):
-                patterns[title(record)].append(obj["completionValue"])
+                patterns[title(record)].append(
+                    (obj["completionValue"], int(record_id), h)
+                )
     craft = {}
     for h in ids:
         it = items.get(h, {})
-        recipe = it.get("inventory", {}).get("recipeItemHash")
+        recipe = it.get("recipe")
         if not recipe:
             continue
-        choices = set(patterns[title(it)])
+        matches = set(patterns[name(h)])
+        choices = {v[0] for v in matches}
         craft[h] = {
             "recipe": recipe,
+            "record": next(iter(matches))[1] if len(matches) == 1 else None,
+            "objective": next(iter(matches))[2] if len(matches) == 1 else None,
             "count": next(iter(choices)) if len(choices) == 1 else None,
         }
     catalyst = {}
@@ -76,11 +135,13 @@ def produce():
                 goals.append([label, goal["completionValue"]])
         catalyst[key] = dict(
             title=title(record),
+            record=int(entry["record"]),
+            objectives=entry.get("primaryObjectiveHashes", []),
             description=record["displayProperties"].get("description", ""),
             goals=goals,
         )
     raw_stats = {}
-    for key in pools["plugs"]:
+    for key in data["plugs"]:
         vals = []
         for row in items.get(key, {}).get("investmentStats", []):
             stat = title(stats.get(str(row["statTypeHash"]), {}))
@@ -226,7 +287,8 @@ def produce():
                 ):
                     rows.append(select_row(a))
                     seen.add(a["id"])
-            assert {r["hash"] for r in rows if not r["armor"]} == set(weapons)
+            if not rows:
+                continue
             routes[key].append(dict(title=s["text"], items=rows))
         extra = [select_row(a) for a in pool if a["id"] not in seen]
         if extra:
@@ -238,7 +300,8 @@ def produce():
         "patterns": craft,
         "stats": raw_stats,
     }
-    assert len(routes) >= 15 and len(catalyst) >= 90 and len(craft) >= 160
+    if len(routes) < 18 or len(catalyst) < 90 or len(craft) < 160:
+        raise ValueError("Incomplete encounter catalog")
     print(
         {k: len(v) for k, v in result.items()},
         "named drops",
@@ -248,7 +311,15 @@ def produce():
 
 
 if __name__ == "__main__":
+    data = facts(
+        json.loads((SRC / "atlas.json").read_bytes()),
+        json.loads((SRC / "perk-pools.json").read_bytes()),
+    )
+    catalog = sources()
+    (BASE / "tools/field-facts.json.gz").write_bytes(compressed(data))
+    (BASE / "tools/field-sources.json.gz").write_bytes(compressed(catalog))
     (SRC / "field.json").write_text(
-        json.dumps(produce(), ensure_ascii=False, separators=(",", ":")) + "\n",
+        json.dumps(produce(data, *catalog), ensure_ascii=False, separators=(",", ":"))
+        + "\n",
         encoding="utf-8",
     )

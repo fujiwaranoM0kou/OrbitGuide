@@ -378,6 +378,9 @@ export function RouteReader({
     !s.clip &&
     steps.find((other) => other.clip && other.mission === s.mission && other.text === s.text)
   const clip = s?.clip || (shared ? shared.clip : undefined)
+  const sharedChapter = clip && (shared || steps.some((other) =>
+    other.id !== s?.id && other.clip?.[0] === clip[0] && other.clip[1] === clip[1],
+  ))
   const section = s?.section
   const origin = s?.origin
   const time =
@@ -628,7 +631,7 @@ export function RouteReader({
                     (clip ? (
                       <button className="path-play" onClick={() => play(videoUrl(...clip))}>
                         <Play size={15} />
-                        {shared ? '同任务视频（多步共用）' : '本步视频'} · P{clip[1]}　
+                        {sharedChapter ? '作者分段（多步共用）' : '本步视频'} · P{clip[1]}　
                         {chapters[clip[0]][clip[1] - 1]}
                       </button>
                     ) : (

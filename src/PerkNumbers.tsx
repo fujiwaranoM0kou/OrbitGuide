@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { rpc } from './core'
-import { LinkBtn } from './ui'
+import { LinkBtn, useApp } from './ui'
 import source from './data/field.json'
 type Entry = { lines?: string[]; name?: string; edited?: string; error?: string; absent?: boolean }
 const modifiers = source.stats as Record<number, (string | number)[][]>
@@ -10,6 +10,13 @@ export function PerkNumbers({ hash }: { hash: number }) {
 function Numbers({ hash }: { hash: number }) {
   const [info, show] = useState<Entry>()
   const [busy, wait] = useState(false)
+  const { mini } = useApp()
+  const [translation, setTranslation] = useState<{
+    translated?: string[]
+    error?: string
+    original?: string[]
+  }>()
+  const [asking, ask] = useState(false)
   const values = modifiers[hash]
   return (
     <div className="perkNumbers">
@@ -29,6 +36,7 @@ function Numbers({ hash }: { hash: number }) {
           disabled={busy}
           onClick={async () => {
             if (info && !info.error) {
+              ask(false)
               show(undefined)
               return
             }
@@ -54,8 +62,49 @@ function Numbers({ hash }: { hash: number }) {
               <>
                 <b>{info.name}</b>
                 {info.lines?.map((line, i) => (
-                  <p key={i}>{line}</p>
+                  <div key={i}>
+                    <p>{line}</p>
+                    {translation?.translated && translation.original?.[i] === line && (
+                      <p className="perkZh">{translation.translated[i]}</p>
+                    )}
+                  </div>
                 ))}
+                {translation?.translated && (
+                  <small>DeepSeek 逐行翻译 · 数字与原文已比对，条件请以英文为准</small>
+                )}
+                {translation?.error && <small>{translation.error}</small>}
+                {!mini && !translation?.translated && (
+                  <button
+                    className="link"
+                    disabled={busy}
+                    onClick={async () => {
+                      if (!asking) {
+                        ask(true)
+                        return
+                      }
+                      ask(false)
+                      wait(true)
+                      try {
+                        setTranslation(await rpc('translate-perk', { hash, confirm: true }))
+                      } catch {
+                        setTranslation({ error: '本次翻译失败' })
+                      } finally {
+                        wait(false)
+                      }
+                    }}
+                  >
+                    {busy
+                      ? '翻译中…'
+                      : asking
+                        ? '确认将以上公开原文发送给 DeepSeek · 按量计费'
+                        : '翻译为中文'}
+                  </button>
+                )}
+                {asking && (
+                  <button className="link" onClick={() => ask(false)}>
+                    取消
+                  </button>
+                )}
               </>
             ))}
           <small>

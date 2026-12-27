@@ -104,6 +104,82 @@ export function optimizeArmor(profile: Profile, goals: Record<string, number>, e
       return options.sort(preference).slice(0, limit)
     })
   }
-  const winner = paths.sort(preference)[0]
+  let winner = paths.sort(preference)[0]
+  if (winner && trimmed) {
+    const exact = refine(slots, want, winner)
+    winner = exact.winner
+    trimmed = exact.trimmed
+  }
   return winner ? { ...empty, items: winner.items, totals: winner.totals, trimmed } : { ...empty, trimmed }
+}
+
+// Revisit the untrimmed search tree. If a suffix could improve the incumbent
+// even with optimistic per-stat maxima we must keep exploring that branch.
+function refine(slots: OwnedItem[][], want: number[], winner: Candidate) {
+  const choices = slots.map((group) =>
+    group
+      .map((i) => {
+        const values = score(i)
+        return {
+          i,
+          values,
+          points: values.reduce((a, b) => a + b),
+          delta: Number(!i.equipped),
+          exotic: i.tier === '异域',
+        }
+      })
+      .sort((a, b) => b.points - a.points || a.delta - b.delta),
+  )
+  const suffix = Array.from({ length: slots.length + 1 }, () => ({
+    values: stats.map(() => 0),
+    points: 0,
+    changes: 0,
+  }))
+  for (let i = slots.length - 1; i >= 0; i--) {
+    const tail = suffix[i + 1]
+    suffix[i] = {
+      values: tail.values.map((v, k) => v + Math.max(...choices[i].map((c) => c.values[k]))),
+      points: tail.points + Math.max(...choices[i].map((c) => c.points)),
+      changes: tail.changes + Math.min(...choices[i].map((c) => c.delta)),
+    }
+  }
+  const current: OwnedItem[] = []
+  const totals = stats.map(() => 0)
+  let budget = 1_000_000
+  function visit(depth: number, exotic: boolean, points: number, changes: number) {
+    if (--budget < 0) return
+    const bound = suffix[depth]
+    let gap = 0,
+      short = 0
+    for (let n = 0; n < want.length; n++) {
+      const d = want[n] - totals[n] - bound.values[n]
+      if (d > 0) {
+        gap += d
+        short++
+      }
+    }
+    if (
+      gap > winner.gap ||
+      (gap === winner.gap &&
+        (short > winner.short ||
+          (short === winner.short &&
+            (points + bound.points < winner.points ||
+              (points + bound.points === winner.points && changes + bound.changes >= winner.changes)))))
+    )
+      return
+    if (depth === choices.length) {
+      winner = { items: current.slice(), totals: totals.slice(), gap, short, points, changes, exotic }
+      return
+    }
+    for (const c of choices[depth]) {
+      if (exotic && c.exotic) continue
+      current[depth] = c.i
+      for (let n = 0; n < totals.length; n++) totals[n] += c.values[n]
+      visit(depth + 1, exotic || c.exotic, points + c.points, changes + c.delta)
+      for (let n = 0; n < totals.length; n++) totals[n] -= c.values[n]
+      if (budget < 0) return
+    }
+  }
+  visit(0, false, 0, 0)
+  return { winner, trimmed: budget < 0 }
 }

@@ -82,9 +82,12 @@ class Services:
         self.d.store.cache("system", "package", {})
         self.d.store.cache("system", "switch", {})
         self.log("应用更新", "已切换到 " + releases.VERSION)
-        try:
-            if self.prefs.get("startup"):
+        if self.prefs.get("startup"):
+            try:
                 tray.startup(True)
+            except Exception:
+                self.log("应用更新", "未能更新开机启动路径，请重新设置开机启动。", True)
+        try:
             if self.d.weekly.lib.get("enabled"):
                 from pathlib import Path
 
@@ -92,9 +95,7 @@ class Services:
                 self.d.weekly.lib.put(scheduled=sys.executable)
         except Exception:
             self.log(
-                "应用更新",
-                "新版本已启动，自动启动或周更路径未能更新，请检查开关。",
-                True,
+                "应用更新", "未能更新每周攻略任务路径，请在新版暂停后重新启用。", True
             )
 
     def show_auto(self):
@@ -345,7 +346,7 @@ class Services:
         elif action == "restore":
             if self.d.main.create_confirmation_dialog(
                 "确认恢复",
-                "以备份替换所有账号的本地笔记、偏好、配装和攻略审核记录。将先备份当前数据。继续？",
+                "将备份中的机制图合并至本机，覆盖同名图片。以备份替换所有账号的本地笔记、偏好、配装和攻略审核记录。将先备份当前数据。继续？",
             ):
                 with exclusive(self.root) as free:
                     if not free:

@@ -27,7 +27,7 @@ from guide_health import GuideHealth
 import profile_data
 from guide_assistant import assistant_rpc
 from hotkeys import DEFAULT, Keys
-from hud import HudLayer
+from hud import HudLayer, set_extended_style
 from oauth_native import ACT, receive
 from bungie import Account
 from guide_agent import GuideAgent, Problem as GuideProblem
@@ -74,6 +74,9 @@ class Desk:
         self.full_size = None
         self.return_hwnd = None
         self.manifest = ManifestUpdate(ROOT)
+        from field_progress import FieldIndex
+
+        self.field_index = FieldIndex(ROOT, self.manifest)
         profile_data.set_active(self.manifest.path("guardian-defs.json.gz"))
         self.guide_health = GuideHealth(ROOT)
         self.account = Account(ROOT, self.account_changed, self.store)
@@ -176,7 +179,7 @@ class Desk:
             self.locked = not self.locked and action == "lock"
             if self.locked:
                 self.original_ex = ex
-                win32gui.SetWindowLong(hwnd, win32con.GWL_EXSTYLE, ex | flags)
+                set_extended_style(hwnd, ex | flags)
                 self.set_opacity(hwnd)
                 if self.return_hwnd and win32gui.IsWindow(self.return_hwnd):
                     try:
@@ -185,7 +188,7 @@ class Desk:
                         pass
             else:
                 win32gui.SetLayeredWindowAttributes(hwnd, 0, 255, win32con.LWA_ALPHA)
-                win32gui.SetWindowLong(hwnd, win32con.GWL_EXSTYLE, self.original_ex)
+                set_extended_style(hwnd, self.original_ex)
             self.send(mini, "lock", self.locked)
             if self.locked:
                 return
@@ -507,15 +510,34 @@ class Desk:
                             "!!document.querySelector('.query-card .primary')"
                         ):
                             break
-                    self.main.evaluate_js(
-                        "document.querySelector('.query-card .primary')?.click()"
-                    )
-                    for _ in range(110):
-                        time.sleep(0.2)
-                        report["query"] = self.main.evaluate_js(
-                            "document.querySelector('.query-card pre') ? JSON.parse(document.querySelector('.query-card pre').innerText).version : ''"
-                        )
-                        if report["query"]:
+                    # The world page just issued the same public GET. Allow its
+                    # throttle window to expire and retry one explicit read error.
+                    report["query"] = ""
+                    report["queryErrors"] = []
+                    for attempt in range(2):
+                        time.sleep(1 if not attempt else 3)
+                        if not self.main.evaluate_js("""(() => {
+                                const form = document.querySelector('.query-card')
+                                const btn = form?.querySelector('.primary:enabled')
+                                if (!btn || !form.querySelector('code')?.textContent.includes('/Destiny2/Manifest/')) return false
+                                btn.click()
+                                return true
+                            })()"""):
+                            break
+                        for _ in range(145):
+                            time.sleep(0.2)
+                            result = self.main.evaluate_js("""(() => {
+                                    const pre = document.querySelector('.query-card pre')
+                                    return {version:pre ? JSON.parse(pre.innerText).version : '',
+                                            error:document.querySelector('.query-card [role=alert]')?.innerText || ''}
+                                })()""")
+                            if result["version"]:
+                                report["query"] = result["version"]
+                                break
+                            if result["error"]:
+                                report["queryErrors"].append(result["error"][:130])
+                                break
+                        if report["query"] or len(report["queryErrors"]) <= attempt:
                             break
                     self.mini.evaluate_js(
                         "document.querySelector('.source-article button')?.click()"
@@ -648,6 +670,9 @@ class Desk:
                     (BASE / "dist/art/story.jpg").read_bytes()
                 ).decode("ascii")
                 key = "salvations-edge"
+                self.panels.configure(
+                    dict(op="duty", route=key, owner=self.owner, value="分工测试")
+                )
                 self.panels.configure(dict(op="preset", preset="compact"))
                 self.panels.configure(dict(op="binding", route=key, preset="raid"))
                 self.panels.configure(
@@ -668,6 +693,17 @@ class Desk:
                         "!!document.querySelector('.mechanicsMap')?.naturalWidth"
                     ),
                 ]
+                tactic = self.panels.panes["tactic"]
+                for _ in range(32):
+                    report["tactic"] = flags(tactic) and tactic.evaluate_js(
+                        "document.querySelector('.roleText')?.textContent === '分工测试'"
+                    )
+                    if report["tactic"]:
+                        break
+                    time.sleep(0.1)
+                self.panels.configure(
+                    dict(op="duty", route=key, owner=self.owner, value="")
+                )
                 self.panels.configure(
                     dict(op="removeDiagram", route=key, owner=self.owner)
                 )
@@ -747,6 +783,9 @@ class Bridge:
                 "diagram",
                 "removeDiagram",
                 "checkDiagram",
+                "duty",
+                "arrange",
+                "component",
             ):
                 return d.panels.configure(detail)
             if op == "reset":
@@ -758,10 +797,18 @@ class Bridge:
             return d.account.snapshot(self._mini)
         if action == "assistant" and isinstance(detail, dict):
             return assistant_rpc(d.guide_agent, detail)
+        if action == "translate-perk" and not self._mini:
+            from clarity import translate
+
+            return translate(d.guide_agent, detail)
         if action == "clarity":
             from clarity import read_perk
 
             return read_perk(detail)
+        if action == "index" and detail == "field.json":
+            return d.field_index.read()
+        if action == "field-refresh" and not self._mini:
+            return d.field_index.refresh()
         if action == "index" and detail in ("atlas.json", "perk-pools.json"):
             path = d.manifest.path(detail)
             return path.read_text(encoding="utf-8") if path else ""

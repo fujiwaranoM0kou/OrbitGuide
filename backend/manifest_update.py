@@ -22,7 +22,7 @@ from uuid import uuid4
 
 import requests
 
-from tools import atlas, guardian_data
+from tools import atlas, guardian_data, field_data
 from tools.perk_data import verify_pools
 
 HOST = "https://www.bungie.net"
@@ -30,7 +30,12 @@ MANIFEST = "/Platform/Destiny2/Manifest/"
 BUNDLED_VERSION = "245114.26.10.13.2000-1-bnet.66137"
 UUID = r"[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}"
 VERSION = r"[a-zA-Z0-9._-]{1,120}"
-FILES = ("atlas.json", "perk-pools.json", "guardian-defs.json.gz")
+FILES = (
+    "atlas.json",
+    "perk-pools.json",
+    "guardian-defs.json.gz",
+    "field-facts.json.gz",
+)
 CHUNK = 256 * 1024
 MB = 1024 * 1024
 TABLES = {
@@ -44,6 +49,8 @@ TABLES.update(
         ("en", "Activity"): None,
         ("zh-chs", "ActivityType"): None,
         ("zh-chs", "Milestone"): None,
+        ("zh-chs", "Record"): None,
+        ("zh-chs", "Objective"): None,
     }
 )
 
@@ -103,7 +110,14 @@ def _compile(cache, output, snapshot, progress):
     rows, pools = atlas.build(cache)
     (output / FILES[0]).write_bytes(_json(rows))
     (output / FILES[1]).write_bytes(_json(pools))
-    del pools
+    progress(phase="关联掉落与催化进度", progress=80)
+    facts = field_data.facts(
+        rows,
+        pools,
+        lambda name: json.loads((cache / f"zh-chs_{name}.json").read_bytes()),
+    )
+    (output / FILES[3]).write_bytes(field_data.compressed(facts))
+    del pools, facts
     progress(phase="关联角色与活动定义", progress=85)
     db = guardian_data.build(cache, snapshot=snapshot, atlas_rows=rows, offline=True)
     (output / FILES[2]).write_bytes(gzip.compress(_json(db), mtime=0))
@@ -173,7 +187,7 @@ def _open_installed(root):
         release = root / folder
         if release.resolve().parent != root.resolve():
             return None
-        for name in FILES:
+        for name in (FILES if "field-facts.json.gz" in info["hashes"] else FILES[:3]):
             f = release / name
             if (
                 f.resolve().parent != release.resolve()
@@ -193,6 +207,7 @@ class ManifestUpdate:
         self._stop = threading.Event()
         self._worker = None
         info = _open_installed(self.root)
+        self._legacy = bool(info and FILES[-1] not in info["hashes"])
         self._release = self.root / info["folder"] if info else None
         self._state = dict(
             busy=False,
@@ -215,7 +230,13 @@ class ManifestUpdate:
         )
 
     def path(self, name):
-        return self._release / name if self._release and name in FILES else None
+        return (
+            self._release / name
+            if self._release
+            and name in FILES
+            and not (name == FILES[-1] and self._legacy)
+            else None
+        )
 
     def status(self):
         with self._lock:
@@ -283,7 +304,11 @@ class ManifestUpdate:
                 data = json.loads(b"".join(self._chunks(session, MANIFEST, 2 * MB)))
                 version, snapshot, paths = _parse_metadata(data)
                 state = self.status()
-                changed = snapshot != state["snapshot"] or version != state["current"]
+                changed = (
+                    self._legacy
+                    or snapshot != state["snapshot"]
+                    or version != state["current"]
+                )
                 self._set(
                     latest=version,
                     latestSnapshot=snapshot,

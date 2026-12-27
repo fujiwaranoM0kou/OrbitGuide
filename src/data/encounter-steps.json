@@ -1,0 +1,114 @@
+{
+  "vault-of-glass": {
+    "Confluxes": 0,
+    "Oracles": 1,
+    "The Templar": 2,
+    "Gatekeepers": 3,
+    "Atheon, Time's Conflux": 4
+  },
+  "last-wish": {
+    "Queenswalk": 5
+  },
+  "garden-of-salvation": {
+    "Evade the Consecrated Mind": 0,
+    "Summon the Consecrated Mind": 1,
+    "Consecrated Mind, Sol Inherent": 2,
+    "Sanctified Mind, Sol Inherent": 3
+  },
+  "deep-stone-crypt": {
+    "Crypt Security": 0,
+    "Atraks-1": 1,
+    "Descent": 2,
+    "Taniks, the Abomination": 3
+  },
+  "vow-of-disciple": {
+    "Acquisition": 0,
+    "Collection": 1,
+    "Exhibition": 2,
+    "Dominion": 3
+  },
+  "kings-fall": {
+    "Basilica": 0,
+    "Warpriest": 1,
+    "Golgoroth": 2,
+    "The Daughters": 3,
+    "Oryx": 4
+  },
+  "root-nightmares": {
+    "Cataclysm": 0,
+    "Scission": 1,
+    "Macrocosm": 2,
+    "Defeat Nezarec": 3
+  },
+  "crotas-end": {
+    "The Abyss": 0,
+    "Oversoul Throne Bridge": 1,
+    "Ir Yût, the Deathsinger": 2,
+    "Crota, Son of Oryx": 3
+  },
+  "salvations-edge": {
+    "Substratum": 0,
+    "Dissipation": 1,
+    "Repository": 2,
+    "Verity": 3,
+    "Zenith": 4
+  },
+  "shattered-throne": {
+    "Vorgeth, the Boundless Hunger": 1
+  },
+  "pit-of-heresy": {
+    "Necropolis": 0,
+    "Chamber of Suffering": 1
+  },
+  "prophecy": {
+    "Defeat the Phalanx Echo": 0,
+    "Escape": 1,
+    "Defeat the Kell Echo": 2
+  },
+  "grasp-of-avarice": {
+    "Phry'zhia, The Insatiable": 0,
+    "Fallen Shield": 1,
+    "Captain Avarokk the Covetous": 2
+  },
+  "duality": {
+    "Sorrow Bearer": 0,
+    "Vault": 1,
+    "Calus's Greatest Shame": 2
+  },
+  "spire-watcher": {
+    "Ascend the Spire": 0,
+    "Silence the Siren": 1,
+    "Prompt Critical": 2
+  },
+  "ghosts-of-the-deep": {
+    "Break the Ritual": 0,
+    "Defeat the Shield of Savathûn": 1,
+    "Defeat Šimmumah ur-Nokru": 2
+  },
+  "warlords-ruin": {
+    "Mysterious Challenger": 0,
+    "Wailing Tempest": 1,
+    "Quell the Corruption": 2
+  },
+  "vespers-host": {
+    "Activation": 0,
+    "Dismemberment": 1,
+    "Shutdown": 2
+  },
+  "sundered-doctrine": {
+    "The Riddle": 0,
+    "Zoetic Lockset": 1,
+    "Kerrev, the Erased": 2
+  },
+  "desert-perpetual": {
+    "击败阿格莱奥斯": 0,
+    "击败埃波普特斯": 1,
+    "击败伊亚特罗斯": 2,
+    "击败科雷戈斯": 3
+  },
+  "equilibrium": {
+    "登上收割者": 0,
+    "击败哈罗": 1,
+    "击败赛尔": 2
+  }
+}

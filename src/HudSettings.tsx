@@ -1,10 +1,46 @@
 import { useState, useEffect, useRef } from 'react'
-import { ImagePlus, MapPinned, Trash2 } from 'lucide-react'
+import {
+  ImagePlus,
+  MapPinned,
+  Trash2,
+  Crosshair,
+  LayoutPanelTop,
+  Pin,
+  PanelsTopLeft,
+  ListChecks,
+  MessageSquareText,
+  Image,
+  ArrowDownRight,
+  ArrowDownLeft,
+  Columns2,
+} from 'lucide-react'
 import { useApp, LinkBtn } from './ui'
 import { rpc } from './core'
 import { paths, book, stepId, label } from './routeIndex'
+import { chartLinks } from './HudSources'
+import './HudSettings.css'
 
-type Profiles = { main: string; current: string; bindings: Record<string, string> }
+type Profiles = {
+  main: string
+  current: string
+  bindings: Record<string, string>
+  duties: Record<string, string>
+  docks: Record<string, string>
+  custom: Record<string, boolean>
+  components: Record<string, Record<string, boolean>>
+}
+const components = [
+  ['step', '步骤提示', MessageSquareText],
+  ['route', '关卡进度', ListChecks],
+  ['tactic', '分工与原作', Crosshair],
+  ['diagram', '本地机制图', Image],
+] as const
+const docks = [
+  ['right', '右侧', ArrowDownRight],
+  ['left', '左侧', ArrowDownLeft],
+  ['split', '双栏', Columns2],
+] as const
+
 const modes = [
   ['default', '标准'],
   ['compact', '精简'],
@@ -12,6 +48,9 @@ const modes = [
 ]
 const choices = paths.filter((p) => !p.old).concat(paths.filter((p) => p.old))
 export function HudSettings({ owner }: { owner: string }) {
+  return <Settings key={owner} owner={owner} />
+}
+function Settings({ owner }: { owner: string }) {
   const { toast, data } = useApp()
   const [profiles, set] = useState<Profiles>()
   const [route, choose] = useState(
@@ -23,15 +62,33 @@ export function HudSettings({ owner }: { owner: string }) {
   const target = step || route
   const path = book[route]
   const file = useRef<HTMLInputElement>(null)
+  const [draft, write] = useState('')
+  const index = path.steps.findIndex((s) => stepId(path, s) === step)
+  const materials = chartLinks(path, path.steps[index])
+  const stored = profiles?.duties?.[target] || ''
+  useEffect(() => {
+    write(stored)
+  }, [target, stored])
   useEffect(() => {
     let current = true
-    void rpc('panels', { op: 'profiles' }).then((v) => {
-      if (current && v?.bindings) set(v)
-    })
+    let rev = 0
+    function refresh() {
+      const n = ++rev
+      void rpc('panels', { op: 'profiles', owner })
+        .then((v) => {
+          if (current && n === rev && v?.bindings) set(v)
+        })
+        .catch(() => {})
+    }
+    refresh()
+    window.addEventListener('orbitHudLayout', refresh)
+    window.addEventListener('focus', refresh)
     return () => {
       current = false
+      window.removeEventListener('orbitHudLayout', refresh)
+      window.removeEventListener('focus', refresh)
     }
-  }, [])
+  }, [owner])
   useEffect(() => {
     let active = true
     mark(false)
@@ -79,6 +136,16 @@ export function HudSettings({ owner }: { owner: string }) {
     }
   }
   if (!profiles) return null
+  const preset = profiles.main
+  const specific = profiles.bindings[route] || preset
+  const list = profiles.components?.[preset]
+  const dock = profiles.docks?.[preset]
+  const assigned = profiles.duties?.[route]
+  const run = async () => {
+    if (index < 0) return
+    const msg = await rpc('panels', { op: 'pin', pin: { key: route, step: index } })
+    toast(msg || '已固定本步 · ' + data.keys.hudEdit + ' 编辑')
+  }
   return (
     <fieldset className="hudConfig" disabled={busy}>
       <div className="hudModes">
@@ -94,9 +161,54 @@ export function HudSettings({ owner }: { owner: string }) {
         ))}
         <small>每套布局分别记住组件位置、缩放和透明度</small>
       </div>
+      {list && (
+        <details>
+          <summary>
+            <LayoutPanelTop size={16} /> 组件与位置{' '}
+            <small>
+              {components.filter(([id]) => list[id]).length} 个已启用 ·{' '}
+              {profiles.custom?.[preset] ? '手动调整' : docks.find(([id]) => id === dock)?.[1]}
+            </small>
+          </summary>
+          <div className="hudSetup">
+            <div className="hudChoices">
+              {components.map(([id, caption, Icon]) => (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={list[id]}
+                  onClick={() => change('component', { preset, kind: id, enabled: !list[id] })}
+                >
+                  <Icon size={15} />
+                  <span>{caption}</span>
+                  <i />
+                </button>
+              ))}
+            </div>
+            <div className="hudModes">
+              <span>自动排列</span>
+              {docks.map(([id, name, Icon]) => (
+                <button
+                  title={'将本套布局的所有组件重新靠边排列'}
+                  key={id}
+                  aria-pressed={dock === id && !profiles.custom?.[preset]}
+                  onClick={() => change('arrange', { preset, dock: id })}
+                >
+                  <Icon size={14} />
+                  {name}
+                </button>
+              ))}
+            </div>
+            <p>
+              选择排列方式会重置本套组件位置，保留大小和透明度。按 {data.keys.hudEdit}{' '}
+              可拖动各组件，也能单独恢复靠边。
+            </p>
+          </div>
+        </details>
+      )}
       <details>
         <summary>
-          <MapPinned size={16} /> 副本专属布局与机制图{' '}
+          <MapPinned size={16} /> 副本布局、分工与机制图{' '}
           <small>{Object.keys(profiles.bindings).length} 个专属布局</small>
         </summary>
         <div className="hudTarget">
@@ -110,7 +222,7 @@ export function HudSettings({ owner }: { owner: string }) {
           >
             {choices.map((p) => (
               <option key={p.key} value={p.key}>
-                {p.category} · {p.name}
+                {p.category} · {p.name} {profiles.duties?.[p.key] ? ' ◆' : ''}
                 {p.old ? '（历史）' : ''}
               </option>
             ))}
@@ -132,6 +244,7 @@ export function HudSettings({ owner }: { owner: string }) {
             {path.steps.map((s) => (
               <option value={stepId(path, s)} key={s.id}>
                 {label(s)} · {s.mission || s.text.slice(0, 20)}
+                {profiles.duties?.[stepId(path, s)] ? ' ◆' : ''}
               </option>
             ))}
           </select>
@@ -162,9 +275,62 @@ export function HudSettings({ owner }: { owner: string }) {
             )}
           </div>
         </div>
+        <div className="hudBrief">
+          <div className="hudBriefTop">
+            <label htmlFor="hudDuty">
+              <Crosshair size={15} />
+              我的分工
+            </label>
+            <small>
+              {step ? '本步骤' : '整个副本'} · {modes.find(([v]) => v === specific)?.[1]}布局
+            </small>
+            {index >= 0 && (
+              <button type="button" className="btn" onClick={run}>
+                <Pin size={13} />
+                固定本步
+              </button>
+            )}
+          </div>
+          <div className="hudBriefForm">
+            <input
+              id="hudDuty"
+              type="text"
+              value={draft}
+              maxLength={60}
+              placeholder={
+                step && assigned ? '继承副本分工 · ' + assigned : '写下自己的位置、分工或报点，最多 60 字'
+              }
+              onChange={(e) => write(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !e.nativeEvent.isComposing && draft.trim() !== stored)
+                  void change('duty', { route: target, value: draft })
+              }}
+            />
+            <button
+              type="button"
+              className="btn"
+              disabled={draft.trim() === stored}
+              onClick={() => change('duty', { route: target, value: draft })}
+            >
+              {!draft.trim() && stored ? '移除分工' : '保存分工'}
+            </button>
+          </div>
+          <p>步骤分工和图片优先，移除后沿用副本设置。◆ 标记已有分工。图片仅存本机，单张上限 5 MB。</p>
+        </div>
+        <div className="hudLinks">
+          <span>
+            <PanelsTopLeft size={15} />
+            原站资料
+          </span>
+          {materials.map((link) => (
+            <span key={link.url} title={link.title}>
+              <LinkBtn url={link.url}>{link.caption}</LinkBtn>
+            </span>
+          ))}
+          <LinkBtn url="https://kwtd.gg/atlas">Raid Atlas</LinkBtn>
+        </div>
         <p>
-          优先显示当前步骤的图片。仅保存在此电脑，单张上限 5 MB。可在{' '}
-          <LinkBtn url="https://kwtd.gg/atlas">Raid Atlas</LinkBtn> 查阅社区地图。
+          选择地牢或突袭的具体阶段查看对应的 Endgame Atlas 章节。点击资料会打开系统浏览器，星轨不会下载原图。
         </p>
       </details>
     </fieldset>

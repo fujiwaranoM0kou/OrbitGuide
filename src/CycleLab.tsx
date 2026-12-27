@@ -28,6 +28,7 @@ import {
 import type { Item } from './core'
 import { Icon } from './ui'
 import './cycleLab.css'
+import { SequenceStudy, TraitEditor } from './SequenceStudy'
 
 type Props = { p: LabPlan; patch: (changes: Partial<LabPlan>) => void; lookup: Map<string, Item> }
 type NumberProps = {
@@ -110,7 +111,11 @@ function Parameters({
   const rules = enabled(p)
   const imported = rotation(p)
   const canImport =
-    mode === 'pve' && gun && p.base > 0 && (!imported.weapon || imported.weapon === p.picks[slot])
+    mode === 'pve' &&
+    gun &&
+    p.base > 0 &&
+    s.item === p.picks[slot] &&
+    (!imported.weapon || imported.weapon === s.item)
   const observed = gun ? '身体伤害实测值' : '技能直接伤害'
   const stale = s.item && s.item !== p.picks[slot]
   return (
@@ -154,6 +159,7 @@ function Parameters({
           )}
         </div>
       </div>
+      {gun && <TraitEditor s={s} slot={slot} item={item} mode={mode} patch={patch} />}
       {stale && <p className="warn">该测试与当前配装不同，仍使用原记录。</p>}
       <div className="cycleInputs">
         {field('observed', observed, 1e9, false, '填写实测值')}
@@ -513,6 +519,18 @@ export function CycleLab({ p, patch, lookup }: Props) {
           </>
         )}
       </section>
+      {step && !result.reason && (
+        <SequenceStudy
+          cycle={cycle}
+          p={p}
+          mode={mode}
+          result={result}
+          apply={(order) => {
+            update({ order })
+            select(0)
+          }}
+        />
+      )}
       {step && (
         <Parameters
           p={p}

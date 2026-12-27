@@ -33,6 +33,7 @@ const themes = [
   ['护甲属性', 'bv-BV1Sg8Fz6Epu', 'armor-basics'],
   ['制作与蓝图', 'bv-BV1zL411C7sY', 'deep-stone-crypt'],
 ]
+import { DailyPlan } from './Agenda'
 export function Journey() {
   const { data, save, open, nav, guides, atlas } = useApp()
   const { state } = useContext(Connection)
@@ -102,6 +103,7 @@ export function Journey() {
           ))}
         </select>
       </Title>
+      <DailyPlan />
       <section className="jrHero">
         <Cover n={['new-light', 'witch-ritual', 'lightfall-calus'].includes(key) ? key : 'story'} />
         <div>

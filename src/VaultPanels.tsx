@@ -238,7 +238,13 @@ type InventoryProps = {
   inspect: Picker
   place: (r: OwnedItem) => string
 }
-export function ArmorPanel({ profile, inventory, inspect, place }: InventoryProps) {
+export function ArmorPanel({
+  profile,
+  inventory,
+  inspect,
+  place,
+  draft,
+}: InventoryProps & { draft: (items: OwnedItem[]) => void }) {
   const [goals, setGoals] = useState<Record<string, number>>({})
   const [exotic, pin] = useState('')
   const [search, setSearch] = useState<{ goals: Record<string, number>; exotic: string }>()
@@ -353,9 +359,12 @@ export function ArmorPanel({ profile, inventory, inspect, place }: InventoryProp
                   : '可用组合仍有缺口'}
               </strong>
               <small>
-                {result.trimmed ? '候选量大，使用近似搜索。' : ''}
+                {result.trimmed ? '候选量大，使用近似搜索。' : '已核对可用候选中的最优解。'}
                 点击查看物品，请自行核对分支与穿戴条件。不会更换游戏装备。
               </small>
+              <button className="btn" onClick={() => draft(result.items)}>
+                带入套装预览
+              </button>
             </div>
             <div className="vpPicks">
               {result.items.map((i) => (
@@ -484,7 +493,7 @@ export function SpacePanel({
       )}
       <div className="vpLine">
         <small>
-          先移动低光等装备，跳过本机标记、锁定、异域、推荐、已强化、已塑形与大师杰作。仅生成转移清单。
+          先移动低光等装备，跳过达成目标、本机与当前角色游戏套装、个人标记、锁定、异域、推荐、已强化、已塑形与大师杰作。仅生成转移清单。
         </small>
         <div className="grow" />
         <button
@@ -716,6 +725,33 @@ export function GearCompare({
               {items.map((i) => (
                 <td key={i.instanceId}>
                   {i.gearTier != null ? 'T' + i.gearTier : '—'} / {i.light ?? '—'}
+                </td>
+              ))}
+            </tr>
+            <tr>
+              <th>类型 / 伤害属性</th>
+              {items.map((i) => (
+                <td key={i.instanceId}>
+                  {[
+                    i.type,
+                    ...i.tags.filter((t) => ['动能', '电弧', '烈日', '虚空', '冰影', '缚丝'].includes(t)),
+                  ]
+                    .filter(Boolean)
+                    .join(' · ') || '—'}
+                </td>
+              ))}
+            </tr>
+            <tr>
+              <th>完整组合适用玩法</th>
+              {items.map((i) => (
+                <td key={i.instanceId}>
+                  {[
+                    ...new Set(
+                      i.roll?.examples
+                        ?.filter((r) => r.level === 'god' || r.level === 'keep')
+                        .map((r) => (r.mode === 'any' ? '通用' : r.mode === 'pve' ? 'PvE' : 'PvP')),
+                    ),
+                  ].join(' · ') || '—'}
                 </td>
               ))}
             </tr>

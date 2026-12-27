@@ -5,6 +5,7 @@ import re
 import time
 import threading
 import webbrowser
+from copy import deepcopy
 from datetime import UTC, datetime
 from pathlib import Path
 import requests
@@ -482,8 +483,29 @@ class Account:
                     raise Problem("上一次装备操作尚未结束。")
                 try:
                     calls, message = equipment_plan(profile, member, action, arg)
+                    if action == "equipLoadout":
+                        confirmed_loadouts = deepcopy(profile["loadouts"])
                     if not confirm(message):
                         return {"cancelled": True}
+                    if action in ("vaultSet", "equipLoadout"):
+                        # Refresh after native confirmation. Recompute against the selected member
+                        # before any mutation, even if the desktop is between polling cycles.
+                        fresh = fetch_profile(
+                            client.get,
+                            member["type"],
+                            member["id"],
+                            profile["characterId"],
+                        )
+                        if equipment_plan(fresh, member, action, arg) != (
+                            calls,
+                            message,
+                        ):
+                            raise Problem("配装或库存已变化，本次未执行，请重新同步。")
+                        if (
+                            action == "equipLoadout"
+                            and fresh.get("loadouts") != confirmed_loadouts
+                        ):
+                            raise Problem("游戏内配装已变化，请重新同步。")
                     with self.lock:
                         if (
                             self.epoch != epoch
@@ -491,6 +513,10 @@ class Account:
                             or self.error
                             or self.cached
                             or not self.profile
+                            or (
+                                action == "equipLoadout"
+                                and self.profile.get("loadouts") != confirmed_loadouts
+                            )
                             or equipment_plan(self.profile, member, action, arg)
                             != (calls, message)
                         ):
@@ -498,6 +524,8 @@ class Account:
                     try:
                         for step, (path, body) in enumerate(calls):
                             if step:
+                                if action == "vaultSet":
+                                    time.sleep(0.55)
                                 with self.lock:
                                     if (
                                         self.epoch != epoch
@@ -505,7 +533,7 @@ class Account:
                                         or self.cached
                                         or self.error
                                     ):
-                                        if action == "vaultBatch":
+                                        if action in ("vaultBatch", "vaultSet"):
                                             raise Problem(
                                                 f"账号或同步状态变化，批量操作已停止，已确认 {step}/{len(calls)} 次请求。请重新同步。"
                                             )
@@ -515,12 +543,17 @@ class Account:
                             try:
                                 outcome = client.post(path, body)
                             except Reauthorize as exc:
-                                if action == "vaultBatch":
+                                if action in ("vaultBatch", "vaultSet"):
                                     raise Reauthorize(
                                         f"登录已过期，已确认 {step}/{len(calls)} 次请求。请重新授权并同步。"
                                     ) from exc
                                 raise
                             except Exception as exc:
+                                if action == "vaultSet":
+                                    raise Problem(
+                                        f"配装已停，已确认 {step}/{len(calls)} 次请求。请核对物品位置与插槽。"
+                                        + public_message(exc)
+                                    ) from exc
                                 if action == "vaultBatch":
                                     transit = (
                                         "该物品可能仍在保险库。"
@@ -540,6 +573,21 @@ class Account:
                                         + public_message(exc)
                                     ) from exc
                                 raise
+                            if action == "vaultSet" and "itemIds" in body:
+                                results = (
+                                    outcome.get("equipResults")
+                                    if isinstance(outcome, dict)
+                                    else None
+                                )
+                                confirmed = {
+                                    str(r.get("itemInstanceId"))
+                                    for r in results or []
+                                    if isinstance(r, dict) and r.get("equipStatus") == 1
+                                }
+                                if confirmed != set(body["itemIds"]):
+                                    raise Problem(
+                                        f"已确认穿戴 {len(confirmed.intersection(body['itemIds']))}/{len(body['itemIds'])} 件，后续插槽操作已停止。请同步核对。"
+                                    )
                         if action == "equipMany":
                             results = (
                                 outcome.get("equipResults", [])

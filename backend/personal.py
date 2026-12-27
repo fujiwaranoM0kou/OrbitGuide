@@ -5,6 +5,12 @@ from contextlib import contextmanager, closing
 from pathlib import Path
 from datetime import date
 import win32crypt
+from tempfile import TemporaryDirectory
+
+if __package__:
+    from .map_backup import DIAGRAM_LOCK, save_maps, stage_maps, merge_maps
+else:
+    from map_backup import DIAGRAM_LOCK, save_maps, stage_maps, merge_maps
 
 GLOBAL = {"keys", "reduce", "opacity", "scale", "desktop", "hudLayout"}
 PERSONAL = {
@@ -19,6 +25,10 @@ PERSONAL = {
     "cues",
     "vaultMarks",
     "vaultViews",
+    "vaultGoals",
+    "vaultSets",
+    "hudDuties",
+    "agenda",
     "autoRoute",
     "localSearch",
 }
@@ -219,10 +229,10 @@ class Personal:
             with self.db() as source, closing(sqlite3.connect(tmp)) as out:
                 with out:
                     out.executescript(
-                        """DROP TABLE IF EXISTS prefs;DROP TABLE IF EXISTS guides;
+                        """DROP TABLE IF EXISTS prefs;DROP TABLE IF EXISTS guides;DROP TABLE IF EXISTS maps;
                     CREATE TABLE prefs(owner,k,value,PRIMARY KEY(owner,k));
                     CREATE TABLE guides(route,work,state,item,created,PRIMARY KEY(route,work));
-                    PRAGMA user_version=1;"""
+                    PRAGMA user_version=2;"""
                     )
                     out.executemany(
                         "INSERT INTO prefs VALUES(?,?,?)",
@@ -230,6 +240,7 @@ class Personal:
                             "SELECT owner,k,value FROM prefs WHERE k!='desktop'"
                         ),
                     )
+                    damaged = save_maps(self.root, out)
                     guides = self.root / "guide-library.sqlite3"
                     if guides.is_file():
                         with closing(
@@ -246,11 +257,15 @@ class Personal:
                 14:
             ]:
                 (self.backups / file).unlink(missing_ok=True)
-            self.log("数据备份", "已保存本地偏好和攻略，不含密钥、授权或角色快照")
+            message = "已保存机制图、本地偏好和攻略，不含密钥、授权或角色快照"
+            if damaged:
+                message += f"。已跳过 {damaged} 张损坏或过大的机制图，原文件副本保存在 hud-maps 下（.damaged）"
+            self.log("数据备份", message)
             return name
 
     def restore(self, name):
-        with self.lock:
+        with self.lock, TemporaryDirectory(dir=self.root, prefix="map-stage-") as tmp:
+            staging = Path(tmp)
             if name not in self.list_backups():
                 raise ValueError("备份不存在")
             with closing(
@@ -259,8 +274,9 @@ class Personal:
                 b.execute("PRAGMA trusted_schema=OFF")
                 if b.execute("PRAGMA quick_check").fetchone() != ("ok",) or b.execute(
                     "PRAGMA user_version"
-                ).fetchone() != (1,):
+                ).fetchone() not in ((1,), (2,)):
                     raise ValueError("备份损坏")
+                stage_maps(self.root, b, staging)
                 prefs = b.execute("SELECT owner,k,value FROM prefs").fetchall()
                 guides = b.execute(
                     "SELECT route,work,state,item,created FROM guides"
@@ -290,15 +306,18 @@ class Personal:
                         for pt in v[part].values()
                     ):
                         raise ValueError("链接无效")
-            self.backup(True)
-            with self.db() as db:
-                db.execute(
-                    "ATTACH DATABASE ? AS library",
-                    (str(self.root / "guide-library.sqlite3"),),
-                )
-                db.execute("BEGIN IMMEDIATE")
-                db.execute("DELETE FROM prefs WHERE k!='desktop'")
-                db.executemany("INSERT INTO prefs VALUES(?,?,?)", prefs)
-                db.execute("DELETE FROM library.guides")
-                db.executemany("INSERT INTO library.guides VALUES(?,?,?,?,?)", guides)
+            with DIAGRAM_LOCK:
+                self.backup(True)
+                with merge_maps(self.root, staging), self.db() as db:
+                    db.execute(
+                        "ATTACH DATABASE ? AS library",
+                        (str(self.root / "guide-library.sqlite3"),),
+                    )
+                    db.execute("BEGIN IMMEDIATE")
+                    db.execute("DELETE FROM prefs WHERE k!='desktop'")
+                    db.executemany("INSERT INTO prefs VALUES(?,?,?)", prefs)
+                    db.execute("DELETE FROM library.guides")
+                    db.executemany(
+                        "INSERT INTO library.guides VALUES(?,?,?,?,?)", guides
+                    )
             self.log("数据恢复", "已恢复攻略和个人偏好，已保留回退副本")

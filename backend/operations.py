@@ -159,10 +159,196 @@ def _batch_plan(profile, member, arg):
     return calls, "\n".join(text)
 
 
+_SLOTS = {
+    "动能武器",
+    "能量武器",
+    "威能武器",
+    "头盔",
+    "臂铠",
+    "胸部护甲",
+    "腿部护甲",
+    "职业护甲",
+}
+
+
+def _loadout_plan(profile, member, arg):
+    """Build one confirmed transaction from current instance data. No implicit substitutes."""
+    cid = profile["characterId"]
+    if not isinstance(arg, dict) or arg.get("characterId") != cid:
+        raise Problem("目标角色已变化，请重新同步。")
+    ch = next((c for c in profile["characters"] if c["id"] == cid), None)
+    packed = arg.get("items")
+    if not ch or not isinstance(packed, list) or not 1 <= len(packed) <= 8:
+        raise Problem("请选择 1 至 8 件真实装备。")
+    worn = {
+        i["slot"]: i
+        for i in profile["items"]
+        if i.get("equipped") and i.get("characterId") == cid and i.get("slot") in _SLOTS
+    }
+    lookup = {i["instanceId"]: i for i in profile["items"] if i.get("instanceId")}
+    label = f'{member["platform"]} · {member["name"]} · {ch["role"]} · 尾号 {cid[-4:]}'
+    base = dict(characterId=cid, membershipType=member["type"])
+    if profile.get("inventoryWarning"):
+        raise Problem("库存数据不完整，请同步后再试。")
+    if "snapshot" in arg:
+        index = arg["snapshot"]
+        if (
+            type(index) != int
+            or not all(
+                isinstance(i, str) and i.isdigit() and int(i) > 0 for i in packed
+            )
+            or index not in profile.get("emptyLoadouts", [])
+            or set(worn) != _SLOTS
+            or set(packed) != set(i["instanceId"] for i in worn.values())
+        ):
+            raise Problem("游戏内空位或穿戴已变，请重新同步。")
+        branch = next(
+            (
+                item
+                for item in profile["items"]
+                if item.get("equipped")
+                and item.get("characterId") == cid
+                and item.get("slot") == "分支职业"
+            ),
+            None,
+        )
+        return [
+            (
+                "/Destiny2/Actions/Loadouts/SnapshotLoadout/",
+                dict(**base, loadoutIndex=index),
+            )
+        ], "\n".join(
+            [
+                label,
+                f"将游戏当前穿戴、技能和模组快照保存至第 {index+1} 个槽位。",
+                "同步后若游戏内槽位已变化，保存可能覆盖变动。",
+                *(
+                    i["slot"] + " · " + i["name"] + " · 尾号 " + i["instanceId"][-5:]
+                    for i in worn.values()
+                ),
+                *(
+                    [branch["name"] + " · " + "、".join(branch.get("perks", []))]
+                    if branch
+                    else []
+                ),
+            ]
+        )
+    selected = set()
+    moves = []
+    equip = []
+    plugs = []
+    lines = [label, "按真实实例应用本地套装"]
+    for item in packed:
+        iid = item.get("instanceId") if isinstance(item, dict) else None
+        r = lookup.get(iid) if isinstance(iid, str) and iid != "0" else None
+        if (
+            not r
+            or r.get("hash") != item.get("hash")
+            or r["quantity"] != 1
+            or r["slot"] not in _SLOTS
+            or r["slot"] in selected
+            or r["category"] not in ("武器", "装备")
+            or r.get("location") not in ("背包", "已装备", "仓库")
+        ):
+            raise Problem("实例、槽位或位置无效，请重新选择配装。")
+        selected.add(r["slot"])
+        source = "vault" if r["location"] == "仓库" else r.get("characterId")
+        if (
+            item.get("source") != source
+            or item.get("location") != r["location"]
+            or (r["category"] == "装备" and r.get("role") not in ("通用", ch["role"]))
+        ):
+            raise Problem("物品位置或职业不匹配，请检查配装。")
+        if source != cid:
+            moves.append(item)
+        action = "保留"
+        if source != cid or not r.get("equipped"):
+            if r.get("canEquip") is False and source == cid:
+                raise Problem("角色背包中有不可穿戴物品。")
+            equip.append(iid)
+            action = (
+                "穿戴"
+                if source == cid
+                else (
+                    "取出并穿戴"
+                    if source == "vault"
+                    else "从尾号 " + str(source)[-4:] + " 经保险库转移并穿戴"
+                )
+            )
+        worn[r["slot"]] = r
+        lines.append(f'{action} · {r["name"]} · 尾号 {iid[-5:]}')
+        changes = item.get("changes", [])
+        if not isinstance(changes, list) or len(changes) > 12:
+            raise Problem("插槽变更无效。")
+        used = set()
+        for change in changes:
+            slot = change.get("slot") if isinstance(change, dict) else None
+            if type(slot) != int or slot < 0 or slot in used:
+                raise Problem("插槽编号无效或重复。")
+            used.add(slot)
+            socket = next(
+                (
+                    s
+                    for s in r.get("loadoutSockets", [])
+                    if s["slot"] == slot and s["hash"] == change.get("before")
+                ),
+                None,
+            )
+            choice = (
+                next(
+                    (p for p in socket["available"] if p["hash"] == change.get("hash")),
+                    None,
+                )
+                if socket
+                else None
+            )
+            if not choice:
+                raise Problem("当前插槽或可逆选项已改变，未提交。")
+            plugs.append(
+                (
+                    "/Destiny2/Actions/Items/InsertSocketPlugFree/",
+                    dict(
+                        **base,
+                        itemId=iid,
+                        plug=dict(
+                            socketIndex=slot,
+                            socketArrayType=0,
+                            plugItemHash=choice["hash"],
+                        ),
+                    ),
+                )
+            )
+            lines.append(f'  槽 {slot+1} · {socket["name"]} → {choice["name"]}')
+    if any(
+        sum(r["category"] == kind and r["tier"] == "异域" for r in worn.values()) > 1
+        for kind in ("武器", "装备")
+    ):
+        raise Problem("包含保留槽位后，异域武器和护甲各限一件。")
+    calls = []
+    if moves:
+        calls, _ = _batch_plan(
+            profile, member, dict(characterId=cid, target=cid, op="move", items=moves)
+        )
+    if equip:
+        equip.sort(key=lambda i: lookup[i]["tier"] == "异域")
+        calls.append(
+            ("/Destiny2/Actions/Items/EquipItems/", dict(**base, itemIds=equip))
+        )
+    calls.extend(plugs)
+    if not calls:
+        raise Problem("当前已穿戴该组合，无需提交。")
+    lines.append(
+        f"共 {len(calls)} 次请求，按转移、穿戴、免费插槽顺序执行。\n失败即停，已完成的操作不会自动撤销。技能须手动核对。"
+    )
+    return calls, "\n".join(lines)
+
+
 def equipment_plan(profile, member, action, arg):
     """Resolve a confirmed operation. Moving between guardians takes two requests."""
     if action == "vaultBatch":
         return _batch_plan(profile, member, arg)
+    if action == "vaultSet":
+        return _loadout_plan(profile, member, arg)
     if action != "vault":
         path, body, message = item_change(profile, member, action, arg)
         return [(path, body)], message
@@ -320,6 +506,8 @@ def item_change(profile, member, action, arg):
         )
         if not slot:
             raise Problem("该配装槽位不可用。")
+        if not slot.get("slotItems"):
+            raise Problem("缺少配装插槽详情，请重新同步。")
         return (
             "/Destiny2/Actions/Loadouts/EquipLoadout/",
             {**base, "loadoutIndex": slot["index"]},
@@ -327,7 +515,9 @@ def item_change(profile, member, action, arg):
             + "\n应用游戏内第 "
             + str(slot["index"] + 1)
             + " 套配装\n"
-            + "、".join(slot["items"]),
+            + "、".join(slot["items"])
+            + ("\n" + "、".join(slot["plugs"]) if slot.get("plugs") else "")
+            + "\n请在轨道、社交空间或离线时使用，完成后核对技能与模组。",
         )
     row = next((i for i in profile["items"] if i["instanceId"] == arg), None)
     if (

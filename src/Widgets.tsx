@@ -7,18 +7,26 @@ import {
   Eye,
   EyeOff,
   GripHorizontal,
+  BookOpen,
+  LayoutPanelTop,
+  ExternalLink,
+  BadgeCheck,
+  Crosshair,
+  MapPinned,
   LocateFixed,
   Orbit,
   Pin,
   Radio,
   X,
 } from 'lucide-react'
+import type { HudLink } from './HudSources'
 import type { Feed } from './HudFeed'
 import './widgets.css'
 
 type Display = {
   editing: boolean
-  kind: 'step' | 'route' | 'diagram'
+  kind: 'step' | 'route' | 'diagram' | 'tactic'
+  duty?: string
   picture?: boolean
   diagramVersion?: number
   preset?: string
@@ -27,17 +35,91 @@ type Display = {
   content: Partial<Feed>
 }
 const root = createRoot(document.getElementById('widgets')!)
-const post = (act: string, val?: number) => window.pywebview?.api.rpc(act, val)
+const post = (act: string, val?: unknown) => window.pywebview?.api.rpc(act, val)
+function Source({ c, link, short = false }: { c: Partial<Feed>; link: HudLink; short?: boolean }) {
+  const [failed, fail] = useState(false)
+  return (
+    <button
+      className={'quickLink ' + link.kind}
+      title={link.title + ' · 系统浏览器打开'}
+      onClick={async () => {
+        try {
+          fail(!(await post('source', { point: c.point || c.key, url: link.url })))
+        } catch {
+          fail(true)
+        }
+      }}
+    >
+      {link.kind === 'guide' ? (
+        <BookOpen size={12} />
+      ) : link.kind === 'map' ? (
+        <MapPinned size={12} />
+      ) : (
+        <ExternalLink size={12} />
+      )}
+      <span>{failed ? '重试' : short ? '原作' : link.caption}</span>
+    </button>
+  )
+}
+function Brief({ content: c, duty, editing, keys }: Pick<Display, 'content' | 'duty' | 'editing' | 'keys'>) {
+  const links = c.links || []
+  const [offset, set] = useState(0)
+  const start = offset < links.length ? offset : 0
+  const primary = links[0]
+  return (
+    <>
+      <header>
+        <Crosshair size={16} />
+        <span>{duty ? '我的分工' : primary ? '本步资料' : '分工与原作'}</span>
+        <small>
+          {c.index != null && c.index >= 0 ? '第 ' + (c.index + 1) + ' 步' : c.route || '战斗浮窗'}
+        </small>
+      </header>
+      <p className={duty ? 'roleText' : ''}>
+        {duty || primary?.title || '在偏好设置中填写本关分工，或固定带有原作的攻略。'}
+      </p>
+      <footer>
+        {editing ? (
+          <>
+            {links.slice(start, start + 3).map((link) => (
+              <Source key={link.url} c={c} link={link} />
+            ))}
+            {links.length > 3 && (
+              <button title="切换资料" onClick={() => set(start + 3 >= links.length ? 0 : start + 3)}>
+                <ChevronRight size={14} />
+              </button>
+            )}
+            {!links.length && <span>没有分工或资料时自动隐藏</span>}
+          </>
+        ) : (
+          <>
+            <span>
+              {links
+                .map((l) => l.caption)
+                .slice(0, 3)
+                .join(' · ') || c.route}
+            </span>
+            <span>{keys.hudEdit} 编辑</span>
+          </>
+        )}
+      </footer>
+    </>
+  )
+}
+
 function Diagram({
   content: c,
   picture,
   version,
+  editing,
 }: {
   content: Partial<Feed>
   picture?: boolean
   version?: number
+  editing: boolean
 }) {
   const [img, set] = useState('')
+  const map = c.links?.find((l) => l.kind === 'map' || l.kind === 'reference')
   useEffect(() => {
     let current = true
     set('')
@@ -53,6 +135,7 @@ function Diagram({
     <>
       <header>
         <span>{c.route || '机制图'}</span>
+        {editing && map && <Source c={c} link={map} />}
         <small>{c.index != null && c.index >= 0 ? '第 ' + (c.index + 1) + ' 步' : ''}</small>
       </header>
       {img ? (
@@ -67,7 +150,7 @@ function Diagram({
     </>
   )
 }
-function Hud({ editing, kind, keys, box, content: c, picture, diagramVersion, preset }: Display) {
+function Hud({ editing, kind, keys, box, content: c, picture, diagramVersion, preset, duty }: Display) {
   const step = kind === 'step'
   const index = c.index ?? -1
   const count = c.steps?.length || 0
@@ -77,7 +160,13 @@ function Hud({ editing, kind, keys, box, content: c, picture, diagramVersion, pr
   const pinned = c.source === '手动固定'
   return (
     <div
-      className={'hudFrame ' + kind + (editing ? ' editing' : '') + (!box.enabled ? ' disabled' : '')}
+      className={
+        'hudFrame ' +
+        kind +
+        (editing ? ' editing' : '') +
+        (c.reduce ? ' reduce' : '') +
+        (!box.enabled ? ' disabled' : '')
+      }
       onWheel={(e) => {
         if (editing) void post(e.shiftKey ? 'alpha' : 'scale', -(e.deltaY || e.deltaX))
       }}
@@ -94,6 +183,9 @@ function Hud({ editing, kind, keys, box, content: c, picture, diagramVersion, pr
           <button onClick={() => post('alpha', box.alpha >= 100 ? -1 : 1)} title="Shift + 滚轮调透明度">
             不透明 {box.alpha}%
           </button>
+          <button title="此组件恢复自动排列" onClick={() => post('align')}>
+            <LayoutPanelTop size={13} />
+          </button>
           <button onClick={() => post('toggle')} title="显示或隐藏此组件">
             {box.enabled ? <Eye size={15} /> : <EyeOff size={15} />}
           </button>
@@ -106,8 +198,10 @@ function Hud({ editing, kind, keys, box, content: c, picture, diagramVersion, pr
         </div>
       )}
       <article style={{ zoom: box.scale / 100 }}>
-        {kind === 'diagram' ? (
-          <Diagram content={c} picture={picture} version={diagramVersion} />
+        {kind === 'tactic' ? (
+          <Brief content={c} duty={duty} editing={editing} keys={keys} />
+        ) : kind === 'diagram' ? (
+          <Diagram content={c} picture={picture} version={diagramVersion} editing={editing} />
         ) : step ? (
           <>
             <header>
@@ -118,6 +212,11 @@ function Hud({ editing, kind, keys, box, content: c, picture, diagramVersion, pr
                 </small>
               )}
             </header>
+            {count > 0 && index >= 0 && (
+              <div className="stepProgress">
+                <i style={{ width: ((index + 1) / count) * 100 + '%' }} />
+              </div>
+            )}
             <p className={c.cue ? 'cue' : ''}>{c.cue || c.body || '等待本机活动信息'}</p>
             <footer>
               {editing ? (
@@ -133,9 +232,10 @@ function Hud({ editing, kind, keys, box, content: c, picture, diagramVersion, pr
                       查看攻略
                     </button>
                   )}
+                  {c.links?.[0] && <Source c={c} link={c.links[0]} short />}
                   <button title="取消手动固定，恢复活动跟随" onClick={() => post('follow')}>
                     <LocateFixed size={13} />
-                    跟随活动
+                    跟随
                   </button>
                 </>
               ) : (
@@ -202,7 +302,19 @@ function Hud({ editing, kind, keys, box, content: c, picture, diagramVersion, pr
                 {c.category || '星轨'}　
                 {count ? c.checks?.filter(Boolean).length + ' / ' + count + ' 已勾选' : ''}
               </span>
-              <span>{keys.hudEdit} 编辑</span>
+              {editing && c.canMark && index >= 0 ? (
+                <button
+                  className="markStep"
+                  aria-pressed={!!c.checks?.[index]}
+                  title="切换当前步骤的完成状态"
+                  onClick={() => post('mark', { point: c.point })}
+                >
+                  <BadgeCheck size={13} />
+                  {c.checks?.[index] ? '撤销完成' : '标为完成'}
+                </button>
+              ) : (
+                <span>{keys.hudEdit} 编辑</span>
+              )}
             </footer>
           </>
         )}

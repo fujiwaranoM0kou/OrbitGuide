@@ -310,8 +310,9 @@ export type Report = ReturnType<typeof simulate>
 // The loadout step opts in to these groups. Skill damage and PvP never use them.
 export function cycleBoost(plan: LabPlan): Boost {
   const rules = enabled(plan)
-  return (time, index, at, reload) => {
+  return (time, index, at, reload, ownTrait) => {
     const { winners, mult } = resolve(rules, (rule) => {
+      if (ownTrait && rule.id === 'perk') return false
       const t = rule.timing
       if (t.trigger === 'clock') return active(t, time, index, () => 0, 0, 1)
       if (t.trigger === 'killReload' && (!reload || reload.gap > 3.6)) return false

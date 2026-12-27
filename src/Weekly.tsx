@@ -31,6 +31,7 @@ type Row = {
   steps: Record<string, Point>
   possible: Record<string, Point>
   grade?: 'A' | 'B' | 'C'
+  cross?: string[]
   version?: string
   issues: string[]
   quote: string
@@ -60,6 +61,7 @@ type Snapshot = {
   next: number
   rows: Row[]
   gaps: Record<string, { page: boolean; steps: string[]; unsplit?: boolean }>
+  chinese?: Record<string, { page: boolean; steps: string[]; unsplit?: boolean }>
   run: Run
   history: Run[]
 }
@@ -133,11 +135,18 @@ export function Weekly() {
       </div>
     )
   if (!snap) return <p>正在读取本机攻略库…</p>
-  const { run, rows, gaps } = snap
+  const { run, rows, gaps, chinese = {} } = snap
+  const allSteps = Object.values(book).reduce((sum, p) => sum + p.steps.length, 0)
+  const zhMissing = Object.values(chinese).reduce((n, g) => n + g.steps.length, 0)
+  const langView = filter === '中文缺口'
   const running = run.status === 'running'
   const accepted = rows.filter((r) => r.state === 'auto' || r.state === 'manual')
   const pending = rows.filter((r) => r.state === 'review')
-  const fillsGap = (r: Row) => Object.keys(r.possible).some((id) => gaps[r.route]?.steps.includes(id))
+  const fillsGap = (r: Row) =>
+    Object.keys(r.possible).some(
+      (id) =>
+        gaps[r.route]?.steps.includes(id) || (r.lang === '中文' && chinese[r.route]?.steps.includes(id)),
+    )
   const partial = accepted
     .filter((r) => Object.keys(r.possible).length > 0)
     .sort(
@@ -147,9 +156,14 @@ export function Weekly() {
   const numSteps = Object.values(gaps).reduce((n, v) => n + v.steps.length, 0)
   const pages = Object.values(gaps).filter((g) => g.page).length
   const outdated = accepted.filter((r) => r.version)
-  const names = ['待审核', '分步待核', '已入库关联', '已忽略', '版本复核', '待补齐', '运行记录']
+  const names = ['待审核', '分步待核', '已入库关联', '已忽略', '版本复核', '待补齐', '中文缺口', '运行记录']
   const lists = [pending, partial, accepted, rows.filter((r) => r.state === 'rejected'), outdated]
-  const counts = [...lists.map((a) => a.length), Object.keys(gaps).length, snap.history.length]
+  const counts = [
+    ...lists.map((a) => a.length),
+    Object.keys(gaps).length,
+    Object.keys(chinese).length,
+    snap.history.length,
+  ]
   counts[1] = partial.reduce((n, r) => n + Object.keys(r.possible).length, 0)
   const term = q.trim().toLowerCase()
   const subset = (lists[names.indexOf(filter)] || []).filter((r) =>
@@ -192,6 +206,30 @@ export function Weekly() {
             <strong>{numSteps}</strong>缺直达的步骤
           </button>
         </div>
+        {snap.chinese && allSteps > 0 && (
+          <button
+            className="wkLang"
+            onClick={() => {
+              choose('中文缺口')
+              search('')
+            }}
+            aria-pressed={langView}
+          >
+            <span>
+              中文直达{' '}
+              <b>
+                {allSteps - zhMissing} / {allSteps}
+              </b>
+            </span>
+            <span className="wkLangTrack">
+              <span style={{ width: ((allSteps - zhMissing) * 100) / allSteps + '%' }} />
+            </span>
+            <span>
+              {zhMissing - numSteps} 步仅英文 · {numSteps} 步缺定位
+            </span>
+            <ChevronRight size={14} />
+          </button>
+        )}
         {run.status && (
           <small>
             {states[run.status]}　{running ? run.current : fmt(run.finished)}　·　{run.done} / {run.total}{' '}
@@ -245,45 +283,71 @@ export function Weekly() {
             <small>{h.errors.map((v) => v.join(' · ')).join('　')}</small>
           </details>
         ))
-      ) : filter === '待补齐' ? (
-        Object.entries(gaps)
-          .filter(([k]) =>
-            [book[k].name, book[k].category, book[k].english].join(' ').toLowerCase().includes(term),
-          )
-          .sort(([, a], [, b]) => b.steps.length - a.steps.length)
-          .map(([k, g]) => {
-            const p = book[k]
-            return (
-              <div key={k} className="wkRow">
-                <div className="wkHead">
-                  <strong>{p.name}</strong>
-                  <small>
-                    {p.category}　{g.page ? '缺少已核验原作' : ''}　
-                    {g.steps.length ? g.steps.length + ' 步缺直达' : g.unsplit ? '尚未拆分步骤' : ''}
-                  </small>
-                  <div className="grow" />
-                  <button className="btn" onClick={() => open(card[k])}>
-                    查看目录
-                    <ChevronRight size={14} />
-                  </button>
-                </div>
-                <div className="wkPills">
-                  {p.steps.map(
-                    (s, i) =>
-                      g.steps.includes(s.id) && (
-                        <button
-                          key={s.id}
-                          title={s.objective || s.text}
-                          onClick={() => open({ ...card[k], jump: i })}
-                        >
-                          {label(s)}
-                        </button>
-                      ),
-                  )}
-                </div>
-              </div>
+      ) : filter === '待补齐' || langView ? (
+        <>
+          {langView && (
+            <p>
+              按已核对的中文图文段落、视频分 P
+              或章节统计。每周优先检索缺口，现有英文定位继续保留。点击步骤查看原作。
+            </p>
+          )}
+          {!Object.keys(langView ? chinese : gaps).length && (
+            <Empty>
+              {langView ? '已收录范围内每步都有中文定位。' : '所有步骤都已有原作定位，可继续查看中文缺口。'}
+            </Empty>
+          )}
+          {Object.entries(langView ? chinese : gaps)
+            .filter(([k]) =>
+              [
+                book[k].name,
+                book[k].category,
+                book[k].english,
+                ...book[k].steps.flatMap((s) => [s.objective, s.text]),
+              ]
+                .join(' ')
+                .toLowerCase()
+                .includes(term),
             )
-          })
+            .sort(([, a], [, b]) => b.steps.length - a.steps.length)
+            .map(([k, g]) => {
+              const p = book[k]
+              return (
+                <div key={k} className="wkRow">
+                  <div className="wkHead">
+                    <strong>{p.name}</strong>
+                    <small>
+                      {p.category}　{!langView && g.page ? '缺少已核验原作' : ''}　
+                      {g.steps.length
+                        ? g.steps.length + (langView ? ' 步缺中文' : ' 步缺直达')
+                        : g.unsplit
+                          ? '尚未拆分步骤'
+                          : ''}
+                    </small>
+                    <div className="grow" />
+                    <button className="btn" onClick={() => open(card[k])}>
+                      查看目录
+                      <ChevronRight size={14} />
+                    </button>
+                  </div>
+                  <div className="wkPills">
+                    {p.steps.map(
+                      (s, i) =>
+                        g.steps.includes(s.id) && (
+                          <button
+                            key={s.id}
+                            title={s.objective || s.text}
+                            onClick={() => open({ ...card[k], jump: i })}
+                          >
+                            {label(s)}
+                            {langView && gaps[k]?.steps.includes(s.id) ? ' · 缺定位' : ''}
+                          </button>
+                        ),
+                    )}
+                  </div>
+                </div>
+              )
+            })}
+        </>
       ) : (
         <>
           {filter === '已入库关联' && (
@@ -292,7 +356,9 @@ export function Weekly() {
           {filter === '版本复核' && (
             <p>旧版标记或满 180 天的时效内容需复核。确认失效后可撤下关联，已入库的其他原作不受影响。</p>
           )}
-          {filter === '分步待核' && <p>优先显示还缺直达入口的步骤。原作已收录，核对作者分段后再确认定位。</p>}
+          {filter === '分步待核' && (
+            <p>优先显示可补中文或缺少定位的步骤。原作已收录，核对作者分段后再确认定位。</p>
+          )}
           {!subset.length && <Empty>当前筛选下没有条目。</Empty>}
           {subset.map((r) => {
             const p = book[r.route],
@@ -327,6 +393,12 @@ export function Weekly() {
                     <small>DeepSeek · {r.verdict}</small>
                   </div>
                   <blockquote>{r.quote}</blockquote>
+                  {inBook && Object.keys(r.steps).length > 0 && (
+                    <small>
+                      已确认 {Object.keys(r.steps).length} 步 · {r.cross?.length || 0}{' '}
+                      步有跨站原作可对照。跨站来源可能存在转载，请对照原作者和版本。
+                    </small>
+                  )}
                   {r.version && <p className="warn">{r.version}</p>}
                   {!!r.issues.length && (
                     <p className="warn">
@@ -366,7 +438,11 @@ export function Weekly() {
                         <div key={s.id} className="wkStep">
                           <strong>
                             {gaps[r.route]?.steps.includes(s.id) && <span className="warn">缺直达 · </span>}
+                            {!gaps[r.route]?.steps.includes(s.id) &&
+                              chinese[r.route]?.steps.includes(s.id) &&
+                              r.lang === '中文' && <span className="wkOn">缺中文 · </span>}
                             {label(s)} · {s.objective || s.text}
+                            {r.cross?.includes(s.id) && <small>　跨站可对照</small>}
                           </strong>
                           <LinkBtn url={pt.url}>
                             {pt.part ? 'P' + pt.part + ' · ' : ''}

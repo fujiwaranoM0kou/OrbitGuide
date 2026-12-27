@@ -1,0 +1,67 @@
+.sequenceStudy,
+.simTrait {
+  padding: 14px 16px;
+  margin: 12px 0;
+  background: #141726;
+  border: 1px solid #333851;
+  border-radius: 10px;
+}
+.simSelect,
+.simSelect strong,
+.simSelect label,
+.simPick {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+.simSelect {
+  margin: 10px 0;
+  gap: 13px;
+}
+.simSelect span {
+  color: #99dfd6;
+  font-variant-numeric: tabular-nums;
+}
+.simTrait > label {
+  display: grid;
+  gap: 6px;
+  color: #adb2ca;
+  margin: 10px 0;
+}
+.simSelect input[type='checkbox'] {
+  width: auto;
+  accent-color: #aca0fb;
+}
+.simSelect input[type='number'] {
+  width: 100px;
+}
+.simSelect select {
+  width: auto;
+  max-width: 100%;
+}
+.simPick {
+  font-size: 12px;
+  text-align: left;
+  border: 1px solid #393958;
+  border-radius: 8px;
+  color: #e1defb;
+  background: #23243b;
+  padding: 12px;
+  width: 100%;
+  margin-top: 6px;
+}
+.simPick:hover {
+  border-color: #a18de7;
+}
+.simPick span {
+  flex: 1;
+  min-width: 100px;
+}
+.simPick strong {
+  color: #8ce0cd;
+}
+.simTrait summary {
+  cursor: pointer;
+}

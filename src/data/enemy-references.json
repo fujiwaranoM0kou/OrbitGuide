@@ -1,0 +1,249 @@
+{
+  "barrier-champion": {
+    "attack": "受伤后展开屏障",
+    "mechanic": "反屏障武器 · 焕光、不稳定弹药、瓦解弹药",
+    "proof": "Barrier Champions",
+    "url": "https://help.bungie.net/hc/en-us/articles/46237906997524--8-Enemies-and-Allies#:~:text=Barrier%20Champions"
+  },
+  "overload-champion": {
+    "attack": "生命再生加快 · 技能冷却缩短",
+    "mechanic": "反过载武器 · 减速、震颤、压制",
+    "proof": "Overload Champions",
+    "url": "https://help.bungie.net/hc/en-us/articles/46237906997524--8-Enemies-and-Allies#:~:text=Overload%20Champions"
+  },
+  "unstoppable-champion": {
+    "attack": "持续追击守护者及其队友",
+    "mechanic": "反势不可挡武器 · 碎裂、致盲、点燃、悬浮",
+    "proof": "Unstoppable Champions",
+    "url": "https://help.bungie.net/hc/en-us/articles/46237906997524--8-Enemies-and-Allies#:~:text=Unstoppable%20Champions"
+  },
+  "servitor": {
+    "attack": "虚空眼炮 · 短距离传送",
+    "mechanic": "连线中的堕落者免疫伤害",
+    "url": "https://www.destinypedia.com/Servitor#Gameplay",
+    "proof": "Void energy from their eye",
+    "weak": "中央眼睛"
+  },
+  "exploder-shank": {
+    "weak": "没有可触发精准伤害的部位",
+    "weakUrl": "https://d2.destinygamewiki.com/wiki/Headshot#:~:text=Exploder%20Shanks",
+    "attack": "飞行接近 · 烈日自爆",
+    "mechanic": "持续蜂鸣，爆炸前有短暂蓄能，受到射击也会引爆",
+    "url": "https://www.destinypedia.com/Exploder_Shank#Gameplay",
+    "proof": "constant beeping sound"
+  },
+  "vandal": {
+    "attack": "电弧追踪弹 · 线性步枪狙击",
+    "mechanic": "追踪弹可用掩体或命中前的横移规避",
+    "url": "https://www.destinypedia.com/Vandal#Gameplay",
+    "proof": "moving into cover"
+  },
+  "captain": {
+    "attack": "传送侧移 · 压制火力",
+    "mechanic": "电弧护盾可用同属性伤害击破并触发范围爆炸",
+    "url": "https://www.destinypedia.com/Captain#Gameplay",
+    "proof": "corresponding Arc elemental damage"
+  },
+  "lightbearer-knight": {
+    "attack": "压制手雷 · 虚空投盾",
+    "mechanic": "投盾时可借掩体遮挡，击倒后需终结其机灵以阻止复活",
+    "url": "https://www.destinypedia.com/Lightbearer_Knight#Gameplay",
+    "proof": "destroy their Ghosts"
+  },
+  "cursed-thrall": {
+    "attack": "伏击 · 近距离引爆",
+    "mechanic": "可听到特殊尖叫，生命耗尽会原地爆炸并波及附近敌人",
+    "url": "https://www.destinypedia.com/Cursed_Thrall#Gameplay",
+    "proof": "explode on the spot"
+  },
+  "thrall": {
+    "attack": "集群突进 · 电弧爪击",
+    "mechanic": "生命值低，缺少远程武器，扑击前会举起双爪",
+    "url": "https://www.destinypedia.com/Thrall#Gameplay",
+    "proof": "lack any form of long-ranged weaponry"
+  },
+  "ogre": {
+    "attack": "虚空连续射击 · 近身砸地",
+    "mechanic": "远程连射精度高，低血量时可能转为冲锋",
+    "url": "https://www.destinypedia.com/Ogre#Gameplay",
+    "proof": "constant barrage of Void energy"
+  },
+  "wizard": {
+    "attack": "电弧连射 · 减速毒云",
+    "mechanic": "常见烈日护盾，破盾后会试图寻找掩体恢复",
+    "url": "https://www.destinypedia.com/Wizard#Gameplay",
+    "proof": "recharge their defenses"
+  },
+  "knight": {
+    "attack": "烈日扇射 · 部分变体持盾",
+    "mechanic": "装备分裂弩的变体倾向贴近目标后扇射",
+    "url": "https://www.destinypedia.com/Knight#Destiny_2",
+    "proof": "fanning spread of Solar bolts"
+  },
+  "phalanx": {
+    "attack": "展开能量盾 · 跳跃推进",
+    "mechanic": "命中盾心发光标志可使盾失效并短暂击晕",
+    "url": "https://www.destinypedia.com/Phalanx#Destiny_2",
+    "proof": "glowing icon in the center",
+    "weak": "背部推进器，盾心是破盾机关"
+  },
+  "incendior": {
+    "attack": "持续火焰 · 近距冲击",
+    "mechanic": "强化头盔不受精准伤害，燃料罐受损可爆炸",
+    "url": "https://www.destinypedia.com/Incendior#Gameplay",
+    "proof": "exposed fuel tanks",
+    "weak": "背部燃料罐"
+  },
+  "colossus": {
+    "attack": "电弧集束导弹 · 重型弹头",
+    "mechanic": "导弹会致盲、减速并干扰听觉，部分词条下有电弧护盾",
+    "url": "https://www.destinypedia.com/Colossus#Destiny_2",
+    "proof": "Cabal Cluster Missiles"
+  },
+  "psion": {
+    "attack": "虚空击飞 · 部分持狙击武器",
+    "mechanic": "特定悬浮护盾变体能挡住弹体，需要近战",
+    "url": "https://www.destinypedia.com/Psion#Destiny_2",
+    "proof": "Psionic Blast"
+  },
+  "legionary": {
+    "attack": "腕刃近战 · 投掷爆炸刃",
+    "mechanic": "投出的刀刃接触表面后延迟爆炸",
+    "url": "https://www.destinypedia.com/Legionary#Destiny_2",
+    "proof": "deploy blades"
+  },
+  "goblin": {
+    "attack": "短距离传送 · 失头后冲锋",
+    "mechanic": "俯身会遮住核心，打掉头部会加快射击",
+    "url": "https://www.destinypedia.com/Goblin#Gameplay",
+    "proof": "glowing mind-core",
+    "weak": "腹部发光核心"
+  },
+  "hobgoblin": {
+    "attack": "预判狙击 · 护盾回血",
+    "mechanic": "发射时突然改变移动方向可规避预判射击",
+    "url": "https://www.destinypedia.com/Hobgoblin#Gameplay",
+    "proof": "abruptly change their movement direction"
+  },
+  "hydra": {
+    "attack": "三片弧形护盾 · 死亡爆炸",
+    "mechanic": "分解效果击杀可避免死亡爆炸，无法使用终结技",
+    "url": "https://www.destinypedia.com/Hydra#Destiny_2",
+    "proof": "disintegrating effects"
+  },
+  "wyvern": {
+    "attack": "分裂弹 · 腾空俯冲",
+    "mechanic": "打击眼旁紫色炮台可造成短暂硬直并暴露核心",
+    "url": "https://www.destinypedia.com/Wyvern#Gameplay",
+    "proof": "expose their core",
+    "weak": "暴露的核心"
+  },
+  "minotaur": {
+    "weak": "腹部",
+    "weakUrl": "https://www.destinypedia.com/Vex#:~:text=the%20weak%20spot%20is%20located%20in%20the%20abdomen",
+    "attack": "传送包抄 · 激光步枪",
+    "mechanic": "米诺陶可使用激光步枪快速削减护盾",
+    "url": "https://www.destinypedia.com/Minotaur#Gameplay",
+    "proof": "weak spots are now visible"
+  },
+  "taken-psion": {
+    "attack": "分裂出满生命副本",
+    "mechanic": "新副本刚产生时有短暂停顿，易受爆炸波及",
+    "url": "https://www.destinypedia.com/Taken_Psion#Gameplay",
+    "proof": "vulnerable to explosions"
+  },
+  "taken-goblin": {
+    "attack": "向附近友军提供免疫光束",
+    "mechanic": "与普通 Vex 哥布林的腹部弱点不同",
+    "url": "https://www.destinypedia.com/Taken_Goblin#Gameplay",
+    "proof": "weak point is the head",
+    "weak": "头部"
+  },
+  "taken-phalanx": {
+    "attack": "盾牌电弧冲击 · 击退",
+    "mechanic": "原文提到在冲击释放时近战可抵消击退",
+    "url": "https://www.destinypedia.com/Taken_Phalanx#Gameplay",
+    "proof": "negating the knockback"
+  },
+  "taken-captain": {
+    "attack": "致盲暗影球 · 连续传送",
+    "mechanic": "使用烈日护盾，暗影球可穿透多个目标",
+    "url": "https://www.destinypedia.com/Taken_Captain#Gameplay",
+    "proof": "Darkness Bolt"
+  },
+  "taken-vandal": {
+    "attack": "架设球形护罩 · 远程狙击",
+    "mechanic": "短时护罩能治疗内部敌人，允许向外射击",
+    "url": "https://www.destinypedia.com/Taken_Vandal#Gameplay",
+    "proof": "spherical shield"
+  },
+  "chieftain": {
+    "attack": "烈日火焰炮台 · 虚空免疫图腾",
+    "mechanic": "电弧图腾会牵引并减速，图腾元素与护盾有关",
+    "url": "https://www.destinypedia.com/Chieftain#Overview",
+    "proof": "Ether Totems"
+  },
+  "screeb": {
+    "attack": "成群爬行 · 接近后自爆",
+    "mechanic": "密集聚群时能触发连锁爆炸",
+    "url": "https://www.destinypedia.com/Screeb#Overview",
+    "proof": "chain reaction"
+  },
+  "ravager": {
+    "attack": "冲锋砸击 · 火焰残留",
+    "mechanic": "击中香炉能引爆，冰影变体的香炉会造成冻结",
+    "url": "https://www.destinypedia.com/Ravager#Overview",
+    "proof": "fiery head of the censer",
+    "weak": "燃烧香炉的头部"
+  },
+  "abomination": {
+    "attack": "远程电弧弹 · 近身冲击波",
+    "mechanic": "砸地会击退，原文建议保持距离并使用重火力",
+    "url": "https://www.destinypedia.com/Abomination#Gameplay",
+    "proof": "range and heavy firepower"
+  },
+  "lurker": {
+    "attack": "持盾推进 · 短中程手枪",
+    "mechanic": "小盾难以覆盖全身，击中腿部或头部可造成硬直",
+    "url": "https://www.destinypedia.com/Lurker#Overview",
+    "proof": "legs or heads"
+  },
+  "tormentor": {
+    "attack": "镰刀虚空波 · 下砸压制 · 抓取",
+    "mechanic": "抓取期间受到足够火力产生硬直时可松手",
+    "url": "https://www.destinypedia.com/Tormentor#Gameplay",
+    "proof": "glowing weak point",
+    "weak": "双肩发光点 → 胸口发光点"
+  },
+  "grim": {
+    "attack": "飞行集火 · 近距尖啸",
+    "mechanic": "耳鸣会降低移速、干扰视野并禁用二段跳",
+    "url": "https://www.destinypedia.com/Grim#Gameplay",
+    "proof": "tinnitus"
+  },
+  "husk": {
+    "attack": "快速近战 · 追踪爆炸体",
+    "mechanic": "以胸口精准伤害完成最后一击可阻止追踪体生成",
+    "url": "https://www.destinypedia.com/Husk#Gameplay",
+    "proof": "large weak spot on their chest",
+    "weak": "胸口"
+  },
+  "subjugator": {
+    "attack": "中距离偃月投射物 · 近战踢击",
+    "mechanic": "损失部分生命后进入狂暴，弹幕增多并获得减伤",
+    "url": "https://www.destinypedia.com/Subjugator#Gameplay",
+    "proof": "ranged glaive attacks"
+  },
+  "weaver": {
+    "attack": "后排缚丝牵引",
+    "mechanic": "目标离开掩体时容易受到牵引，进而暴露在敌方火力下",
+    "url": "https://www.destinypedia.com/Weaver#Gameplay",
+    "proof": "Transverse Reed"
+  },
+  "attendant": {
+    "attack": "后排冰影波",
+    "mechanic": "暮域波用于逼离掩体或限制守护者走位",
+    "url": "https://www.destinypedia.com/Attendant#Gameplay",
+    "proof": "Duskfield Wave"
+  }
+}

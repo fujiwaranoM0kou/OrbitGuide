@@ -1,0 +1,283 @@
+{
+  "vault-of-glass": {
+    "slug": "vault-of-glass",
+    "anchors": {
+      "o3280409940": "enc-confluxes",
+      "o3280409941": "enc-oracles",
+      "o3280409942": "enc-templar",
+      "o3280409943": "enc-gatekeepers",
+      "o3280409936": "enc-atheon"
+    },
+    "charts": [
+      "o3280409940",
+      "o3280409941",
+      "o3280409942",
+      "o3280409943",
+      "o3280409936"
+    ]
+  },
+  "last-wish": {
+    "slug": "last-wish",
+    "anchors": {
+      "o1294258610": "enc-kalli",
+      "o1294258611": "enc-shuro-chi",
+      "o1294258608": "enc-morgeth",
+      "o1294258609": "enc-the-vault",
+      "o1294258614": "enc-riven",
+      "o1294258615": "enc-queenswalk"
+    },
+    "charts": [
+      "o1294258610",
+      "o1294258611",
+      "o1294258608",
+      "o1294258609",
+      "o1294258614",
+      "o1294258615"
+    ]
+  },
+  "garden-of-salvation": {
+    "slug": "garden-of-salvation",
+    "anchors": {
+      "o8764529": "enc-evade-the-consecrated-mind",
+      "o8764528": "enc-summon-the-consecrated-mind",
+      "o8764531": "enc-defeat-the-consecrated-mind",
+      "o8764530": "enc-defeat-the-sanctified-mind"
+    },
+    "charts": [
+      "o8764529",
+      "o8764528",
+      "o8764531",
+      "o8764530"
+    ]
+  },
+  "deep-stone-crypt": {
+    "slug": "deep-stone-crypt",
+    "anchors": {
+      "o3348399688": "enc-crypt-security",
+      "o3348399689": "enc-atraks-1",
+      "o3348399690": "enc-taniks-reborn",
+      "o3348399691": "enc-taniks-the-abomination"
+    },
+    "charts": [
+      "o3348399688",
+      "o3348399689",
+      "o3348399690",
+      "o3348399691"
+    ]
+  },
+  "vow-of-disciple": {
+    "slug": "vow-of-the-disciple",
+    "anchors": {
+      "o3347420964": "enc-acquisition",
+      "o3347420965": "enc-caretaker",
+      "o3347420966": "enc-exhibition",
+      "o3347420967": "enc-rhulk"
+    },
+    "charts": [
+      "o3347420964",
+      "o3347420966",
+      "o3347420967"
+    ]
+  },
+  "kings-fall": {
+    "slug": "kings-fall",
+    "anchors": {
+      "o345341940": "enc-totems",
+      "o345341941": "enc-warpriest",
+      "o345341942": "enc-golgoroth",
+      "o345341943": "enc-daughters-of-oryx",
+      "o345341936": "enc-oryx"
+    },
+    "charts": [
+      "o345341940",
+      "o345341941",
+      "o345341942",
+      "o345341943"
+    ]
+  },
+  "root-nightmares": {
+    "slug": "root-of-nightmares",
+    "anchors": {
+      "o2903425016": "enc-cataclysm",
+      "o2903425017": "enc-scission",
+      "o2903425018": "enc-macrocosm",
+      "o2903425019": "enc-nezarec"
+    },
+    "charts": [
+      "o2903425016",
+      "o2903425017",
+      "o2903425018",
+      "o2903425019"
+    ]
+  },
+  "crotas-end": {
+    "slug": "crotas-end",
+    "anchors": {
+      "o2149142098": "enc-the-abyss",
+      "o2149142099": "enc-oversoul-throne-bridge",
+      "o2149142096": "enc-ir-yut-the-deathsinger",
+      "o2149142097": "enc-crota-son-of-oryx"
+    },
+    "charts": [
+      "o2149142098",
+      "o2149142099",
+      "o2149142096",
+      "o2149142097"
+    ]
+  },
+  "salvations-edge": {
+    "slug": "salvations-edge",
+    "anchors": {
+      "o2799778683": "enc-substratum",
+      "o2799778682": "enc-herald-of-finality",
+      "o2799778681": "enc-repository",
+      "o2799778680": "enc-verity",
+      "o2799778687": "enc-the-witness"
+    },
+    "charts": [
+      "o2799778683",
+      "o2799778682",
+      "o2799778681",
+      "o2799778680",
+      "o2799778687"
+    ]
+  },
+  "desert-perpetual": {
+    "slug": "the-desert-perpetual",
+    "anchors": {
+      "o402305296": "enc-agraios-inherent",
+      "o402305297": "enc-epoptes-lord-of-quanta",
+      "o402305298": "enc-iatros-inward-turned",
+      "o402305299": "enc-koregos-the-worldline"
+    },
+    "charts": [
+      "o402305296",
+      "o402305297",
+      "o402305298",
+      "o402305299"
+    ]
+  },
+  "shattered-throne": {
+    "slug": "the-shattered-throne",
+    "anchors": {
+      "o2573969847": "enc-erebus",
+      "o2573969846": "enc-vorgeth",
+      "o2573969844": "enc-dul-incaru"
+    },
+    "charts": [
+      "o2573969847",
+      "o2573969846",
+      "o2573969844"
+    ]
+  },
+  "pit-of-heresy": {
+    "slug": "pit-of-heresy",
+    "anchors": {
+      "o1293893802": "enc-necropolis",
+      "o1293893803": "enc-chamber-of-suffering",
+      "o1293893800": "enc-zulmak"
+    },
+    "charts": [
+      "o1293893802"
+    ]
+  },
+  "prophecy": {
+    "slug": "prophecy",
+    "anchors": {
+      "o1106016953": "enc-phalanx-echo",
+      "o1106016952": "enc-hexahedron",
+      "o1106016955": "enc-kell-echo"
+    },
+    "charts": []
+  },
+  "grasp-of-avarice": {
+    "slug": "grasp-of-avarice",
+    "anchors": {
+      "o1523422834": "enc-phryzhia",
+      "o1523422835": "enc-fallen-shield",
+      "o1523422832": "enc-avarokk"
+    },
+    "charts": []
+  },
+  "duality": {
+    "slug": "duality",
+    "anchors": {
+      "o3177661860": "enc-gahlran",
+      "o3177661861": "enc-the-vault",
+      "o3177661862": "enc-caiatl"
+    },
+    "charts": []
+  },
+  "spire-watcher": {
+    "slug": "spire-of-the-watcher",
+    "anchors": {
+      "o82441436": "enc-ascend-the-spire",
+      "o82441437": "enc-akelous",
+      "o82441438": "enc-persys"
+    },
+    "charts": [
+      "o82441436",
+      "o82441437",
+      "o82441438"
+    ]
+  },
+  "ghosts-of-the-deep": {
+    "slug": "ghosts-of-the-deep",
+    "anchors": {
+      "o1565057173": "enc-hive-ritual",
+      "o1565057172": "enc-ecthar",
+      "o1565057175": "enc-simmumah"
+    },
+    "charts": [
+      "o1565057173",
+      "o1565057172",
+      "o1565057175"
+    ]
+  },
+  "warlords-ruin": {
+    "slug": "warlords-ruin",
+    "anchors": {
+      "o1837261949": "enc-rathil",
+      "o1837261948": "enc-locus-of-wailing-grief",
+      "o1837261951": "enc-hefnds-vengeance"
+    },
+    "charts": [
+      "o1837261949",
+      "o1837261948",
+      "o1837261951"
+    ]
+  },
+  "vespers-host": {
+    "slug": "vespers-host",
+    "anchors": {
+      "o3894700712": "enc-vesper-station",
+      "o3894700713": "enc-raneiks-unified",
+      "o3894700714": "enc-corrupted-puppeteer"
+    },
+    "charts": [
+      "o3894700714"
+    ]
+  },
+  "sundered-doctrine": {
+    "slug": "sundered-doctrine",
+    "anchors": {
+      "o2753735747": "enc-solve-the-riddle",
+      "o2753735746": "enc-zoetic-lockset",
+      "o2753735745": "enc-kerrev"
+    },
+    "charts": [
+      "o2753735747",
+      "o2753735746",
+      "o2753735745"
+    ]
+  },
+  "equilibrium": {
+    "slug": "equilibrium",
+    "anchors": {
+      "o2439222971": "enc-board-the-harvester",
+      "o2439222970": "enc-harrow-dredgen-apprentice",
+      "o2439222969": "enc-dredgen-sere"
+    },
+    "charts": []
+  }
+}

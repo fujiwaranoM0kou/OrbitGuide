@@ -100,7 +100,12 @@ class Cycle:
     def page(self, v):
         if v["id"] not in self.pages:
             time.sleep(0.35)
-            self.pages[v["id"]] = c.read(v, self.cancel)
+            page = c.read(v, self.cancel, chapters=True)
+            if page.get("chapterWarning") and len(self.stats["errors"]) < 40:
+                self.stats["errors"].append(
+                    [page["title"][:45], page.pop("chapterWarning")]
+                )
+            self.pages[v["id"]] = page
         return self.pages[v["id"]]
 
     def process(self, p, r):
@@ -111,7 +116,7 @@ class Cycle:
         row = c.vet(p, r, self.config, self.cancel, self.charge, self.usage)
         if not row:
             return
-        steps = self.lib.gaps().get(k, {}).get("steps", [])
+        steps = self.missing(k, r["lang"])
         if steps and r.get("passages"):
             self.stats["current"] = "DeepSeek 定位步骤 · " + p["name"]
             try:
@@ -140,8 +145,12 @@ class Cycle:
         self.tick()
         return state
 
+    def missing(self, key, lang):
+        return self.lib.gaps(chinese=lang == "中文").get(key, {}).get("steps", [])
+
     def search(self, p, lang):
         alt = None
+        target_slot = None
         if p.get("general"):
             alt = (
                 "命运2 " + p["general"][2] + " 攻略 lang:zh"
@@ -149,7 +158,7 @@ class Cycle:
                 else "Destiny 2 " + p["general"][3] + " guide lang:en"
             )
         elif p.get("steps") and not self.initial:
-            missing = set(self.lib.gaps().get(p["key"], {}).get("steps", []))
+            missing = set(self.missing(p["key"], lang))
             goals = list(
                 dict.fromkeys(
                     (
@@ -163,7 +172,11 @@ class Cycle:
                 )
             )
             if goals:
-                slot = int(self.stats["started"] // 604800) % len(goals)
+                # Use completed queries instead of wall-clock week parity. A
+                # route seen every six weeks must still visit every objective.
+                target_slot = "goal." + lang + "." + p["key"]
+                cursor = self.lib.get(target_slot, 0)
+                slot = (cursor if type(cursor) is int else 0) % len(goals)
                 target = goals[slot].splitlines()[0][:75]
                 route = c.ROUTE_TASKS["path-" + p["key"]]
                 if lang == "中文":
@@ -173,11 +186,17 @@ class Cycle:
                     scope = route[3] if p["category"] == "解谜" else c.target(p, lang)
                     detail = target if re.search("[a-zA-Z]{3}", target) else ""
                     alt = f"Destiny 2 {scope} {detail} walkthrough guide lang:en"
-        return c.collect(self.root, p, lang, self.config, self.cancel, self.charge, alt)
+        results = c.collect(
+            self.root, p, lang, self.config, self.cancel, self.charge, alt
+        )
+        if target_slot and not self.cancel.is_set():
+            self.lib.put(**{target_slot: slot + 1})
+        return results
 
     def extend_known(self, p, lang, gaps):
         # A route can acquire objectives long after the original work was reviewed.
         k = p["key"]
+        attempts = 0
         for row in self.lib.rows():
             if (
                 row["route"] != k
@@ -194,6 +213,9 @@ class Cycle:
             if not wanted:
                 continue
             self.check()
+            if attempts >= 2:
+                return
+            attempts += 1
             self.stats["current"] = "原站复查 · " + p["name"]
             work = self.page(row)
             if not work or any(
@@ -201,6 +223,8 @@ class Cycle:
                 for key in ("id", "title", "published", "author", "lang")
             ):
                 return
+            if not work.get("passages"):
+                continue
             self.stats["current"] = "DeepSeek 复核新步骤 · " + p["name"]
             fixed, maybe = c.align(
                 p, work, wanted, self.config, self.cancel, self.charge, self.usage
@@ -221,8 +245,8 @@ class Cycle:
                     continue
                 if not p.get("general") and not (gap.get("steps") or gap.get("page")):
                     continue
-            if p.get("steps") and p["category"] != "主线":
-                gaps = self.lib.gaps().get(k, {}).get("steps")
+            if p.get("steps"):
+                gaps = self.missing(k, lang)
                 if gaps:
                     try:
                         self.extend_known(p, lang, gaps)
@@ -261,7 +285,7 @@ class Cycle:
                         continue
                     considered += 1
                     state = self.process(p, r)
-                    if state == "auto" and not self.lib.gaps().get(k, {}).get("steps"):
+                    if state == "auto" and not self.missing(k, lang):
                         return True
                 except (
                     c.src.Problem,
@@ -280,6 +304,7 @@ class Cycle:
         visits = self.lib.visits()
         if self.initial:
             return list(gaps)
+        zh = self.lib.gaps(chinese=True)
         buckets = [
             sorted(
                 (k for k in ALL if k in gaps),
@@ -294,15 +319,32 @@ class Cycle:
                 key=lambda k: visits.get(k, 0),
             ),
             sorted(
-                (k for k in c.PAGES if k not in gaps), key=lambda k: visits.get(k, 0)
+                (k for k in c.PAGES if k not in gaps and k in zh),
+                key=lambda k: (
+                    visits.get(k, 0),
+                    bool(ALL[k].get("old")),
+                    -len(zh[k]["steps"]),
+                ),
+            ),
+            sorted(
+                (k for k in c.PAGES if k not in gaps and k not in zh),
+                key=lambda k: visits.get(k, 0),
             ),
         ]
         out = []
-        while any(buckets):
-            for i in (0, 0, 1, 2):
-                if buckets[i]:
-                    out.append(buckets[i].pop(0))
-        return out[:20]
+        # Prioritise hard gaps. Reuse vacant slots for Chinese chapters and
+        # keep room for topics and refreshing pages that already have Chinese.
+        for n in range(5):
+            for order in (
+                (0, 2, 3),
+                (0, 2, 3),
+                (1, 2, 3, 0),
+                (2, 3, 0) if n % 2 == 0 else (3, 2, 0),
+            ):
+                bucket = next((buckets[i] for i in order if buckets[i]), None)
+                if bucket:
+                    out.append(bucket.pop(0))
+        return out
 
     def run(self, force=False):
         with exclusive(self.root) as available:
@@ -335,9 +377,10 @@ class Cycle:
                 self.tick()
                 for k in plan:
                     self.check()
+                    # A persistently unavailable host must not monopolize future slots.
                     if self.scan_one(ALL[k]):
-                        self.lib.visit(k)
                         s["done"] += 1
+                    self.lib.visit(k)
                     self.tick()
                 s["status"] = (
                     "complete"
