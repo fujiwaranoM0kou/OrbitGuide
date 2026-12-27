@@ -1,17 +1,19 @@
-# Orbit · 星轨 4.0.0
+# Orbit · 星轨 5.0.0
 
 Orbit is an unofficial Destiny 2 companion for Windows. It connects to the Bungie API to show character gear, vendor inventories and activity history. Players can search Chinese guides, open them in an overlay and plan builds locally.
 
 为刚开始玩《命运 2》的玩家做的 Windows 桌面攻略助手。个人学习使用，界面与攻略以简体中文为主。支持 Windows 10/11 x64 和 Microsoft Edge WebView2 运行时。
 
-[下载 Windows x64](https://github.com/fujiwaranoM0kou/OrbitGuide/releases/latest/download/OrbitGuide-Windows-x64.zip) · [4.0 功能与升级说明](docs/4.0.md) · [战斗浮窗与敌人图鉴](docs/hud-and-enemies.md) · [自动跟随当前活动](docs/activity-follow.md) · [2.3.0 使用与升级指南](docs/2.3.md) · [攻略助手](tools/assistant.md) · [保险库](docs/vault.md) · [配装实验室](docs/workshop.md) · [图鉴更新](docs/manifest-update.md)
+[下载 Windows x64](https://github.com/fujiwaranoM0kou/OrbitGuide/releases/latest/download/OrbitGuide-Windows-x64.zip) · [5.0 使用与升级说明](docs/5.0.md) · [目标识别覆盖表](docs/objective-sources.md) · [战斗浮窗与敌人图鉴](docs/hud-and-enemies.md) · [自动跟随当前活动](docs/activity-follow.md) · [2.3.0 使用与升级指南](docs/2.3.md) · [攻略助手](tools/assistant.md) · [保险库](docs/vault.md) · [配装实验室](docs/workshop.md) · [图鉴更新](docs/manifest-update.md)
 
 [从源码构建](#从源码构建) · [连接 Bungie](BUNGIE.md) · [世界动态与商店](tools/world.md) · [生涯与战报](tools/career.md)
 
-![星轨 4.0 首页与今日计划](docs/home.png)
+![星轨 5.0 首页与今日计划](docs/home.png)
 
 ## 从哪里开始
 
+- 在 Windows 主窗口按 **Ctrl + Shift + O** 打开「目标识别」。直接输入任务文字，或开启本机 OCR 后选择已有截图和录像，框选目标文字并确认对应步骤。可查看该步攻略、原作或手动固定浮窗。默认关闭 OCR，不捕获游戏画面。
+- 连接 Bungie 后，主线会尝试关联实际游玩角色的未完成任务目标。任务冲突时留给你选择。多人活动的遭遇战由你手动确认。
 - 「今日计划」从角色、攻略阅读进度、缺少的装备和临期商店条目里安排优先事项。「成长路线 → 计划偏好」可以指定方向和活动范围。按 Alt + J 问「今天做什么」「我的配装还差什么」或「命运终结者在哪里刷」。这些查询在本机完成。
 - 「成长路线」将战役步骤、作者原作、术语检索和收藏装备放在一起。登录后可以查看角色追踪任务、里程碑与职业配装。
 - 「游戏图鉴 → 首领与掉落表」按副本、遭遇战、武器和护甲反查，装备详情关联催化、制作模式、词条属性和掉落记录。
@@ -32,6 +34,7 @@ Orbit is an unofficial Destiny 2 companion for Windows. It connects to the Bungi
 | 默认快捷键 | 动作 |
 | --- | --- |
 | Ctrl + K | 在主窗口搜索 |
+| Ctrl + Shift + O | 在 Windows 主窗口打开目标识别 |
 | Alt + H | 显示或隐藏步骤提示与关卡进度，默认鼠标穿透 |
 | Ctrl + Alt + H | 编辑浮窗，选阶段、移动、缩放、调整透明度。再次按下保存布局 |
 | Alt + G | 显示或隐藏小窗，跟随当前活动，手动阅读时暂停自动跳转 |

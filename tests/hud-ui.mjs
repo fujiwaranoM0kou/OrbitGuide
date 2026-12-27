@@ -136,6 +136,49 @@ try {
   assert.deepEqual(await page.evaluate(() => window.calls.at(-1)), ['step', 9])
   assert.deepEqual(errors, [])
   assert.equal(await page.evaluate(() => window.calls.filter((v) => v[0] === 'step' && v[1] === 0).length), 3)
+  await page.evaluate(async () => {
+    await import('/tests/hud-hook.tsx')
+  })
+  await page.waitForFunction(() => !!window.control)
+  const expectCard = async (source, index, undo) => {
+    await page.waitForFunction(
+      ([source, index, undo]) => {
+        const c = window.calls.at(-1)?.[1]?.content
+        return c && c.source === source && c.index === index && c.canUndo === undo
+      },
+      [source, index, undo],
+    )
+  }
+  const control = (op) => page.evaluate((op) => window.control({ op }), op)
+  const match = (run, jump) => page.evaluate(([run, jump]) => window.matchHud(run, jump), [run, jump])
+  await control('widgets')
+  await expectCard('任务目标匹配', 1, false)
+  await control('hold')
+  await expectCard('手动固定', 1, true)
+  await control('undo')
+  await expectCard('任务目标匹配', 1, false)
+  await match('A/1', 2)
+  await expectCard('任务目标匹配', 2, true)
+  await control('undo')
+  await expectCard('手动固定', 1, false)
+  await match('A/1', 3)
+  await control('follow')
+  await expectCard('任务目标匹配', 3, false)
+  await match('A/1', -1)
+  await expectCard('任务待确认', 3, false)
+  assert.deepEqual(await page.evaluate(() => window.calls.at(-1)[1].content.candidates), [1, 3])
+  await match('B/1', -1)
+  await expectCard('任务待确认', -1, false)
+  await control('hold')
+  await expectCard('暂停跟随', -1, true)
+  await control('undo')
+  await expectCard('任务待确认', -1, false)
+  await match('B/2', 4)
+  await expectCard('任务目标匹配', 4, false)
+  await match('', -1)
+  await expectCard('未固定关卡', undefined, false)
+  assert.deepEqual(await page.evaluate(() => window.writes), [])
+  assert.deepEqual(errors, [])
   console.log('HUD widget layout, selection, active and manual modes passed at 75 / 100 / 145 %')
 } finally {
   await browser?.close()

@@ -87,13 +87,31 @@ def query_text(p, lang):
     )
 
 
+def _search_rows(rows):
+    if not isinstance(rows, list):
+        raise src.Problem("搜索结果不完整")
+    valid_rows = []
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        url, title = row.get("url"), row.get("title")
+        if not isinstance(url, str) or not url.strip():
+            continue
+        if not isinstance(title, str) or not title.strip():
+            continue
+        valid_rows.append(dict(url=url, title=title.strip()[:180]))
+    if rows and not valid_rows:
+        raise src.Problem("搜索结果缺少有效链接或标题")
+    return valid_rows
+
+
 def search(root, config, q, cancel, charge):
     f = root / "guide-search-cache" / (hashlib.sha256(q.encode()).hexdigest() + ".json")
     f.parent.mkdir(exist_ok=True)
     if f.exists() and time.time() - f.stat().st_mtime < 6 * 86400:
         try:
-            return json.loads(f.read_bytes())
-        except ValueError:
+            return _search_rows(json.loads(f.read_bytes()))
+        except (ValueError, RecursionError, src.Problem):
             pass
     charge("search")
     d = src.post(
@@ -102,13 +120,7 @@ def search(root, config, q, cancel, charge):
         config["key"],
         cancel,
     )
-    if not isinstance(d.get("results"), list):
-        raise src.Problem("搜索结果不完整")
-    v = [
-        dict(url=x["url"], title=x["title"][:180])
-        for x in d["results"]
-        if x.get("url") and x.get("title")
-    ]
+    v = _search_rows(d.get("results") if isinstance(d, dict) else None)
     tmp = f.with_suffix(".tmp")
     tmp.write_text(json.dumps(v, ensure_ascii=False), "utf8")
     os.replace(tmp, f)

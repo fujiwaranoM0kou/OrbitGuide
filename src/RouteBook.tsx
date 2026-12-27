@@ -357,7 +357,7 @@ export function RouteReader({
   pauseFollow,
 }: {
   t: Item
-  live?: { key: string; jump?: number }
+  live?: { key: string; jump?: number; origin?:string; conflict?:boolean }
   pauseFollow?: () => void
 }) {
   const { open, back, overlay, step, setStep, mini, data, save, guides, toast } = useApp()
@@ -568,7 +568,7 @@ export function RouteReader({
                     ? showList
                       ? '仅识别到活动'
                       : live.jump === i
-                        ? '任务名匹配'
+                        ? live.origin || '任务名匹配'
                         : '阅读位置'
                     : s.group === '原作分段'
                       ? '作者目录'

@@ -1,4 +1,13 @@
+export type QuestEvidence = {
+  itemHash: number
+  source: 'CharacterProgressions' | 'ItemObjectives'
+  tracked: boolean
+  objectives: { objectiveHash: number; progress?: number; completionValue?: number }[]
+}
 export type Activity = {
+  characterId?: string
+  startedAt?: string
+  questEvidence?: QuestEvidence[]
   role?: string
   mintedAt?: string
   name: string

@@ -455,7 +455,11 @@ class HudLayer:
             )
             return self.activate(op == "hudEdit")
         if self.visible and op in ("prev", "next"):
-            self.d.send(self.d.mini, "hudControl", dict(op=op))
+            self.d.send(
+                self.d.mini,
+                "hudControl",
+                dict(op=op, context=self.content.get("context")),
+            )
         return ""
 
     def update(self, detail):
@@ -544,10 +548,15 @@ class HudLayer:
                     "hudControl",
                     dict(
                         op="mark",
+                        context=self.content.get("context"),
                         index=self.content.get("index"),
                         point=self.content.get("point"),
                     ),
                 )
-            elif action in ("next", "prev", "step", "follow"):
-                self.d.send(self.d.mini, "hudControl", dict(op=action, index=arg))
+            elif action in ("next", "prev", "step", "follow", "undo", "hold"):
+                self.d.send(
+                    self.d.mini,
+                    "hudControl",
+                    dict(op=action, index=arg, context=self.content.get("context")),
+                )
             return self._snapshot(k)

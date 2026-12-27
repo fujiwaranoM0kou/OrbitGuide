@@ -241,8 +241,38 @@ function stageItem(p: Path, jump: number): Item {
   }
 }
 
-/** Activity ids describe a mission or an entire raid, never the current raid encounter.
- * An exact mission label is useful only when just one objective owns that label. */
+/** Only objectives carried by this activity's actor and backed by the same live response.
+ * A raid record is historical, never evidence of a live encounter. */
+export function routeEvidence(path: Path, activity: NonNullable<Session['activity']>) {
+  if (
+    path.old ||
+    (path.category !== '主线' && path.category !== '支线') ||
+    !activity.characterId ||
+    !activity.startedAt ||
+    !activity.mintedAt
+  )
+    return []
+  const minted = Date.parse(activity.mintedAt),
+    started = Date.parse(activity.startedAt)
+  if (!Number.isFinite(minted) || !Number.isFinite(started) || started > minted + 30000) return []
+  const signals =
+    activity.questEvidence?.filter(
+      (entry) =>
+        (entry.source === 'ItemObjectives' || entry.source === 'CharacterProgressions') &&
+        Number.isSafeInteger(entry.itemHash) &&
+        entry.itemHash > 0 &&
+        Array.isArray(entry.objectives) &&
+        entry.objectives.some(
+          (o) =>
+            o.objectiveHash > 0 &&
+            (o.completionValue == null || o.progress == null || o.progress < o.completionValue),
+        ),
+    ) || []
+  return path.steps.flatMap((s, i) => {
+    const signal = signals.find((q) => s.id === 'q' + q.itemHash)
+    return signal ? [{ i, signal }] : []
+  })
+}
 export function activityLocation(session?: Session) {
   const activity = currentActivity(session)
   if (!activity) return
@@ -250,21 +280,45 @@ export function activityLocation(session?: Session) {
   if (routes.length !== 1) return
   const path = routes[0]
   let jump: number | undefined
-  if (path.category === '主线') {
+  const evidence = routeEvidence(path, activity)
+  let missionMatches: number[] = []
+  let conflict = evidence.length > 1
+  let origin = '活动匹配'
+  if (path.category === '主线' || path.category === '支线') {
     const mission = activity.name
       ?.trim()
       .replace(/^任务[：:]\s*/, '')
       .replace(/\s*[:：]\s*(普通|传说|高级|专家|大师|宗师|标准|勇者|史诗|传奇|神话|终极|等级\s*\d+)$/, '')
       .trim()
     const steps = mission ? path.steps.flatMap((s, i) => (s.mission === mission ? [i] : [])) : []
-    if (steps.length === 1) jump = steps[0]
+    missionMatches = steps
+    const target = evidence[0]?.i
+    if (target != null && steps.length && !steps.includes(target)) conflict = true
+    if (!conflict && target != null) {
+      jump = target
+      origin = '任务目标匹配'
+    } else if (!conflict && steps.length === 1) {
+      jump = steps[0]
+      origin = '任务名匹配'
+    } else if (conflict) origin = '任务待确认'
   }
   const item = jump == null ? card[path.key] : stageItem(path, jump)
   return {
     path,
     item,
     jump,
-    key: path.key + '/' + (jump ?? (path.category === '主线' ? activity.hash : 'route')),
+    origin,
+    conflict,
+    evidence,
+    missionMatches,
+    sessionKey: [path.key, activity.hash, activity.characterId, activity.startedAt].join('/'),
+    key: [
+      path.key,
+      activity.hash,
+      activity.characterId,
+      activity.startedAt,
+      conflict ? 'conflict' : (jump ?? 'route'),
+    ].join('/'),
   }
 }
 

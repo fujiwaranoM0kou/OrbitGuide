@@ -85,6 +85,7 @@ export const defaults = {
   next: 'Alt+PageDown',
 }
 export type Data = {
+  localVision?: boolean
   autoRoute: boolean
   localSearch: boolean
   vaultGoals?: import('./guardianTypes').VaultGoal[]
@@ -108,6 +109,7 @@ export type Data = {
 }
 export const empty: Data = {
   autoRoute: true,
+  localVision: false,
   localSearch: true,
   keys: defaults,
   vaultGoals: [],
@@ -300,6 +302,7 @@ export function search(items: Item[], q: string, favs: string[] = [], limit = 10
 }
 export const names: Record<string, string> = {
   assistant: '攻略助手',
+  lens: '目标识别',
   services: '服务中心',
   home: '探索首页',
   journey: '成长路线',

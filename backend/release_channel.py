@@ -5,7 +5,7 @@ from pathlib import Path, PurePosixPath
 from urllib.parse import urlsplit
 import requests
 
-VERSION = "4.0.0"
+VERSION = "5.0.0"
 REPO = "fujiwaranoM0kou/OrbitGuide"
 ASSET = "OrbitGuide-Windows-x64.zip"
 LIMIT = 200 * 1024**2

@@ -157,9 +157,16 @@ function Context({ items, ask }: { items: Item[]; ask: (query: string) => void }
         <>
           {step && location?.jump != null && (
             <small>
-              任务名匹配 · {label(step)} {step.mission}
+              {location.origin} · {label(step)} {step.mission || step.text.slice(0, 48)}
             </small>
           )}
+          {location?.conflict && <small>当前任务无法唯一定位，请选择对应的步骤。</small>}
+          {location?.evidence.map(({ i, signal }) => (
+            <button className="btn" key={i} onClick={() => open({ ...location.item, jump: i })}>
+              {signal.tracked ? '已追踪 · ' : ''}
+              {label(location.path.steps[i])} · {location.path.steps[i].text.slice(0, 35)}
+            </button>
+          ))}
           {step && isSaved && (
             <small>
               本机上次阅读 · {label(step)} {step.mission || step.text.slice(0, 32)}

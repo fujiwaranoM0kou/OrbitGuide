@@ -44,9 +44,14 @@ nav button {
     display: none;
   }
 }
+@media (max-height: 950px) {
+  .shell nav button {
+    height: clamp(29px, calc((100vh - 262px) / 19), 36px);
+  }
+}
 @media (max-height: 800px) {
   .shell nav button {
-    height: 30px;
+    height: 29px;
   }
   .shell nav .divider {
     margin: 3px 10px;

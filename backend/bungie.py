@@ -25,7 +25,13 @@ if __package__:
     from .operations import query, equipment_plan
     from .career import fetch_career
     from .world import fetch_world
-    from .profile_data import fetch_profile, fetch_activity, fetch_history
+    from .profile_data import (
+        ACTIVITY_TTL,
+        fetch_profile,
+        fetch_activity,
+        fetch_history,
+        timestamp,
+    )
     from .official_vendors import fetch_official_shops
 else:
     from personal import Personal, GUEST, account_id
@@ -42,7 +48,13 @@ else:
     from operations import query, equipment_plan
     from career import fetch_career
     from world import fetch_world
-    from profile_data import fetch_profile, fetch_activity, fetch_history
+    from profile_data import (
+        ACTIVITY_TTL,
+        fetch_profile,
+        fetch_activity,
+        fetch_history,
+        timestamp,
+    )
     from official_vendors import fetch_official_shops
 
 HOST = "https://www.bungie.net/Platform"
@@ -356,27 +368,59 @@ class Account:
         except Exception:
             self.store.warning = "本次离线快照保存失败。"
 
-    def _clear_data(self):
+    def _clear_data(self, *, profile_retry=False):
         self.cached = False
         self.profile = None
-        self.characters = ""
+        if not profile_retry:
+            self.characters = ""
+            self.last_activity_minted = 0
         self.accounts = []
         self.history = []
         self.history_error = ""
         self.shops = []
         self.shop_error = ""
         self.updated = ""
+        self.live_activity = None
         self.activity_updated = ""
         self.activity_error = ""
         self.busy = False
         self.next_profile = self.next_activity = self.next_shops = 0
         self.refresh_requested = -10
 
+    def _record_activity(self, live):
+        # Keep evidence out of the vault profile, persisted snapshots and
+        # stale responses from a different GetProfile component set.
+        now = time.time()
+        self.activity_updated = iso(now)
+        self.live_activity = None
+        if not self.follow:
+            return
+        if not live:
+            # An orbit or ambiguous poll ends the old run. Do not resurrect
+            # it if a subsequent request serves an earlier cached generation.
+            self.last_activity_minted = max(self.last_activity_minted, now)
+            return
+        minted = timestamp(live.get("mintedAt"))
+        if minted and (minted < self.last_activity_minted or minted > now + 30):
+            return
+        if minted:
+            self.last_activity_minted = minted
+        self.live_activity = live
+
     def snapshot(self, mini=False):
         with self.lock:
             signed = (
                 self.client is not None and self.client.session["expires"] > time.time()
             )
+            live = self.live_activity
+            if live:
+                seen = timestamp(self.activity_updated)
+                source = timestamp(live.get("mintedAt", self.activity_updated))
+                if (
+                    self.activity_error
+                    or min(seen, source) <= time.time() - ACTIVITY_TTL
+                ):
+                    live = None
             v = {
                 "configured": bool(self.config),
                 "cached": bool(self.cached),
@@ -393,8 +437,8 @@ class Account:
                 "updated": self.updated,
                 "activityUpdated": self.activity_updated,
                 "activity": (
-                    (self.profile or {}).get("guideActivity")
-                    if self.follow and not self.cached and signed
+                    live
+                    if self.profile and self.follow and not self.cached and signed
                     else None
                 ),
                 "error": self.error,
@@ -495,6 +539,7 @@ class Account:
                             member["type"],
                             member["id"],
                             profile["characterId"],
+                            with_quests=False,
                         )
                         if equipment_plan(fresh, member, action, arg) != (
                             calls,
@@ -758,6 +803,7 @@ class Account:
                     self.cached = False
                     self.shops = []
                     self.profile = None
+                    self.live_activity = None
                     self.updated = ""
                     self.history = []
                     self.activity_updated = ""
@@ -768,8 +814,8 @@ class Account:
                     self.busy = False
                 elif command == "follow":
                     self.follow = bool(arg)
-                    if self.follow:
-                        self.activity_updated = ""
+                    self.activity_updated = ""
+                    self.live_activity = None
                     self._persist()
                     self.next_activity = 0
                 elif command == "refresh":
@@ -838,6 +884,7 @@ class Account:
             selected = self.selected
             cid = self.characters
             p = self.profile
+            follow = self.follow
             if what == "shops":
                 self.next_shops = 0
             if what in ("exchange", "profile"):
@@ -883,10 +930,13 @@ class Account:
                                 (result.get("bungieNetUser") or {}).get("membershipId")
                                 or choices[0]["id"]
                             )
-                        self.selected = selected = next(
+                        self.selected = next(
                             (m["id"] for m in choices if m["id"] == selected),
                             choices[0]["id"],
                         )
+                        if self.selected != selected:
+                            self.last_activity_minted = 0
+                        selected = self.selected
                         if not self.characters:
                             cid = self.characters = self.store.load(
                                 self.owner, "choice-" + selected
@@ -895,7 +945,7 @@ class Account:
                 member = next(m for m in choices if m["id"] == selected)
                 ctx = (get, member["type"], member["id"])
                 if what == "profile":
-                    profile = fetch_profile(*ctx, cid)
+                    profile = fetch_profile(*ctx, cid, with_quests=follow)
                     if not profile.get("characters") or not profile.get("characterId"):
                         raise Problem("没有找到角色，请切换平台或检查读取权限。")
                     with self.lock:
@@ -906,9 +956,10 @@ class Account:
                             self.shops = []
                             self.shop_error = self.history_error = ""
                             self.next_shops = 0
+                        self._record_activity(profile.pop("guideActivity", None))
                         self.profile = profile
                         self.cached = False
-                        self.updated = self.activity_updated = iso(time.time())
+                        self.updated = self.activity_updated
                         self.error = self.activity_error = ""
                         self.next_profile = time.monotonic() + 300
                         self.next_activity = time.monotonic() + 40
@@ -930,17 +981,13 @@ class Account:
                         self._save_profile()
                 elif what == "activity":
                     activity, live = fetch_activity(
-                        *ctx, p["characterId"], with_guide=True
+                        *ctx, p["characterId"], with_guide=True, with_quests=True
                     )
                     with self.lock:
                         if epoch != self.epoch:
                             return True
-                        self.profile = {
-                            **p,
-                            "activity": activity,
-                            "guideActivity": live,
-                        }
-                        self.activity_updated = iso(time.time())
+                        self.profile = {**p, "activity": activity}
+                        self._record_activity(live)
                         self.next_activity = time.monotonic() + 40
                         self.activity_error = ""
                 elif what == "shops":
@@ -989,9 +1036,9 @@ class Account:
                     self.next_activity = time.monotonic() + 90
                     return True
                 elif what == "profile":
-                    selected_char = self.characters
-                    self._clear_data()
-                    self.characters = selected_char
+                    # Retain the orbit cutoff across a transient failure, even
+                    # when the retry has to discover memberships again.
+                    self._clear_data(profile_retry=True)
                     self.next_profile = time.monotonic() + 120
                     self._restore()
                 self.error = public_message(exc)

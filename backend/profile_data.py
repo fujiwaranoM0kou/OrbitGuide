@@ -7,6 +7,7 @@ and https://bungie-net.github.io/multi/operation_get_Destiny2-GetActivityHistory
 
 from __future__ import annotations
 
+from datetime import datetime
 from functools import lru_cache
 import gzip
 import json
@@ -14,6 +15,7 @@ import math
 from pathlib import Path
 import re
 import sys
+import time
 
 if __package__:
     from .wishlist import rate_inventory, set_perk_pools
@@ -26,6 +28,11 @@ else:
 # instance-specific data and active perks/stats/sockets, collectible and record flags.
 COMPONENTS = "100,102,103,200,201,202,204,205,206,300,302,304,305,310,800,900"
 ACTIVITY_COMPONENTS = "200,204"
+# Follow requests use one GetProfile generation for the active character,
+# inventory ownership, progression and instance objectives.
+FOLLOW_COMPONENTS = "200,201,202,204,301"
+QUEST_TYPES = (12, 15, 26)
+ACTIVITY_TTL = 160
 ROLES = ("泰坦", "猎人", "术士", "通用")
 RACES = ("人类", "觉醒者", "Exo")
 AMMO = ("", "主要弹药", "特殊弹药", "重型弹药")
@@ -241,27 +248,128 @@ def _current(raw, cid):
     )
 
 
+def timestamp(value):
+    """Bungie times are absolute. Never interpret an unzoned value as local."""
+    if isinstance(value, str):
+        try:
+            date = datetime.fromisoformat(value)
+            if date.tzinfo is not None and date.year > 1:
+                return date.timestamp()
+        except (ValueError, OverflowError, OSError):
+            pass
+    return 0
+
+
+def _pending_objectives(rows, activity_hash):
+    result = []
+    for row in rows if isinstance(rows, list) else ():
+        if (
+            not isinstance(row, dict)
+            or row.get("complete") is not False
+            or row.get("visible", True) is not True
+            or row.get("activityHash") not in (None, 0, activity_hash)
+        ):
+            continue
+        key = _int(row.get("objectiveHash"))
+        if not 0 < key <= 0xFFFFFFFF:
+            continue
+        objective = {"objectiveHash": key}
+        for field in ("progress", "completionValue"):
+            value = row.get(field)
+            if type(value) is int and 0 <= value < 2**31:
+                objective[field] = value
+        if objective.get("progress", -1) >= objective.get("completionValue", 2**31):
+            continue
+        result.append(objective)
+    return result
+
+
+def _quest_evidence(raw, cid, activity_hash):
+    """Keep all candidates. Tracking is a display flag, never a tie breaker."""
+    manifest = definitions()["items"]
+    evidence = []
+
+    def append(key, source, tracked, rows):
+        definition = manifest.get(str(key))
+        if not definition or definition[2] not in QUEST_TYPES:
+            return
+        pending = _pending_objectives(rows, activity_hash)
+        if pending:
+            evidence.append(
+                dict(itemHash=key, source=source, tracked=tracked, objectives=pending)
+            )
+
+    inventory = _data(raw, "characterInventories").get(cid)
+    items = inventory.get("items") if isinstance(inventory, dict) else None
+    components = raw.get("itemComponents")
+    instances = _data(components, "objectives") if isinstance(components, dict) else {}
+    tracked = {}
+    for item in items if isinstance(items, list) else ():
+        if not isinstance(item, dict):
+            continue
+        key = _int(item.get("itemHash"))
+        if (
+            _int(item.get("location")) in (2, 4)
+            or _int(item.get("bucketHash")) in (VAULT, POSTMASTER)
+            or _int(item.get("quantity"), 1) <= 0
+        ):
+            continue
+        flag = bool(_int(item.get("state")) & 2)
+        iid = _instance_id(item)
+        if not iid:
+            tracked[key] = flag
+            continue
+        # 301 is a profile-wide map. Only this character's carried instances
+        # may select entries, never the vault, another character or a flavor stat.
+        data = instances.get(iid)
+        if _int(iid) > 0 and isinstance(data, dict) and not data.get("dateCompleted"):
+            append(key, "ItemObjectives", flag, data.get("objectives"))
+
+    # CharacterProgressions already scopes uninstanced objectives to this
+    # character by item hash, even if inventory permissions hide tracking.
+    progression = _data(raw, "characterProgressions").get(cid)
+    if isinstance(progression, dict):
+        goals = progression.get("uninstancedItemObjectives")
+        if isinstance(goals, dict):
+            for hash_key, rows in goals.items():
+                key = _int(hash_key)
+                if isinstance(items, list) and key not in tracked:
+                    # A returned bag that contradicts ownership (including a
+                    # quest in the postmaster) is stronger than a leftover goal.
+                    continue
+                append(key, "CharacterProgressions", tracked.get(key, False), rows)
+    return evidence
+
+
 def _guide_activity(raw, characters):
     """Resolve live activity independently of the character pinned in the vault."""
     entries = _data(raw, "characterActivities")
     active = [
-        (entry.get("dateActivityStarted") or "", cid)
+        (timestamp(entry.get("dateActivityStarted")), cid)
         for cid, entry in entries.items()
-        if isinstance(entry, dict) and _int(entry.get("currentActivityHash"))
+        if isinstance(entry, dict)
+        and 0 < _int(cid) < 2**63
+        and 0 < _int(entry.get("currentActivityHash")) <= 0xFFFFFFFF
     ]
     if not active:
         return None
     active.sort(reverse=True)
-    if len(active) > 1 and active[0][0] == active[1][0]:
+    if len(active) > 1 and (not active[-1][0] or active[0][0] == active[1][0]):
         return None
-    cid = active[0][1]
+    started, cid = active[0]
     activity = _current(raw, cid)
+    activity["characterId"] = str(cid)
+    if started:
+        activity["startedAt"] = entries[cid]["dateActivityStarted"]
     minted = raw.get("responseMintedTimestamp")
     if isinstance(minted, str) and minted:
         activity["mintedAt"] = minted
     role = next((v["role"] for v in characters if v["id"] == cid), None)
     if role:
         activity["role"] = role
+        source = timestamp(minted)
+        if 0 < started <= source and -30 <= time.time() - source < ACTIVITY_TTL:
+            activity["questEvidence"] = _quest_evidence(raw, cid, activity["hash"])
     return activity
 
 
@@ -272,9 +380,13 @@ def fetch_activity(
     character_id: str = "",
     *,
     with_guide=False,
+    with_quests=False,
 ):
     path = f"/Destiny2/{_id(membership_type)}/Profile/{_id(membership_id)}/"
-    raw = get(path, {"components": ACTIVITY_COMPONENTS})
+    components = (
+        FOLLOW_COMPONENTS if with_quests and with_guide else ACTIVITY_COMPONENTS
+    )
+    raw = get(path, {"components": components})
     characters = _characters(raw)
     selected = _current(raw, _choose(raw, characters, character_id))
     if with_guide:
@@ -410,7 +522,7 @@ def _item(raw, components, cid, location):
         quest=(
             definitions()["items"].get(str(raw.get("itemHash"))) or [None, None, None]
         )[2]
-        in (12, 15, 26),
+        in QUEST_TYPES,
         quantity=_int(raw.get("quantity"), 1),
         stats={},
         perks=[],
@@ -591,17 +703,22 @@ def _milestones(raw, cid):
 
 
 def fetch_profile(
-    get, membership_type: int, membership_id: str, character_id: str = ""
+    get,
+    membership_type: int,
+    membership_id: str,
+    character_id: str = "",
+    *,
+    with_quests=True,
 ) -> dict:
     path = f"/Destiny2/{_id(membership_type)}/Profile/{_id(membership_id)}/"
-    raw = get(path, {"components": COMPONENTS})
+    raw = get(path, {"components": COMPONENTS + ",301" if with_quests else COMPONENTS})
     characters = _characters(raw)
     cid = _choose(raw, characters, character_id)
     result = {
         "characters": characters,
         "characterId": cid,
         "activity": _current(raw, cid),
-        "guideActivity": _guide_activity(raw, characters),
+        "guideActivity": _guide_activity(raw, characters) if with_quests else None,
         "items": _inventory(raw),
         "currencies": _currencies(raw),
         "milestones": _milestones(raw, cid),

@@ -6,9 +6,11 @@ from contextlib import contextmanager
 if __package__:
     from .guide_store import Library, ALL, c
     from .guide_agent import GuideAgent
+    from .objective_review import audit
 else:
     from guide_store import Library, ALL, c
     from guide_agent import GuideAgent
+    from objective_review import audit
 
 
 class Stop(Exception):
@@ -396,6 +398,19 @@ class Cycle:
             except Exception as exc:
                 s.update(status="error", message="运行中断 · " + type(exc).__name__)
             finally:
+                if s["status"] != "stopped":
+                    try:
+                        report = audit(self.lib)
+                        if report.get("error"):
+                            s["errors"].append(["目标词条", report["error"]])
+                        else:
+                            s["objectives"] = dict(
+                                changed=len(report["changes"]),
+                                warnings=len(report["warnings"]),
+                                baseline=not report["previous"],
+                            )
+                    except Exception:
+                        s["errors"].append(["目标词条", "本地复核未完成"])
                 now = int(time.time())
                 s.update(finished=now, current="")
                 next_run = int(monday().timestamp())

@@ -30,6 +30,7 @@ PERSONAL = {
     "hudDuties",
     "agenda",
     "autoRoute",
+    "localVision",
     "localSearch",
 }
 GUEST = "local"

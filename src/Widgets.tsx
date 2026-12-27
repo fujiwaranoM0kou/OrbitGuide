@@ -17,6 +17,7 @@ import {
   Orbit,
   Pin,
   Radio,
+  Undo2,
   X,
 } from 'lucide-react'
 import type { HudLink } from './HudSources'
@@ -158,6 +159,16 @@ function Hud({ editing, kind, keys, box, content: c, picture, diagramVersion, pr
   const [offset, page] = useState<number>()
   const lo = (pages ? offset : undefined) ?? Math.max(0, Math.min(index - 4, count - 9))
   const pinned = c.source === '手动固定'
+  const undo = editing && c.canUndo && (
+    <button title="撤销上次定位" onClick={() => post('undo')}>
+      <Undo2 size={13} />
+      撤销
+    </button>
+  )
+  function turnPage(to: number) {
+    if (!pinned) void post('hold')
+    page(to)
+  }
   return (
     <div
       className={
@@ -206,6 +217,7 @@ function Hud({ editing, kind, keys, box, content: c, picture, diagramVersion, pr
           <>
             <header>
               <span>{c.title || '步骤提示'}</span>
+              <small className="origin">{c.source}</small>
               {count > 0 && (
                 <small>
                   {index >= 0 ? index + 1 : '–'} / {count}
@@ -217,7 +229,20 @@ function Hud({ editing, kind, keys, box, content: c, picture, diagramVersion, pr
                 <i style={{ width: ((index + 1) / count) * 100 + '%' }} />
               </div>
             )}
-            <p className={c.cue ? 'cue' : ''}>{c.cue || c.body || '等待本机活动信息'}</p>
+            {c.candidates?.length ? (
+              <div className="candidates">
+                {c.candidates.map((i) => (
+                  <button key={i} title={c.steps?.[i]} disabled={!editing} onClick={() => post('step', i)}>
+                    <span>
+                      第 {i + 1} 步 · {c.steps?.[i]}
+                    </span>
+                  </button>
+                ))}
+                {editing && <button onClick={() => post('hold')}>都不对</button>}
+              </div>
+            ) : (
+              <p className={c.cue ? 'cue' : ''}>{c.cue || c.body || '等待本机活动信息'}</p>
+            )}
             <footer>
               {editing ? (
                 <>
@@ -233,6 +258,7 @@ function Hud({ editing, kind, keys, box, content: c, picture, diagramVersion, pr
                     </button>
                   )}
                   {c.links?.[0] && <Source c={c} link={c.links[0]} short />}
+                  {undo}
                   <button title="取消手动固定，恢复活动跟随" onClick={() => post('follow')}>
                     <LocateFixed size={13} />
                     跟随
@@ -240,9 +266,11 @@ function Hud({ editing, kind, keys, box, content: c, picture, diagramVersion, pr
                 </>
               ) : (
                 <span>
-                  {c.cue
-                    ? '我的提示'
-                    : c.objective || (c.next ? '下一步 · ' + c.next : keys.hudEdit + ' 编辑布局')}
+                  {c.candidates?.length
+                    ? keys.hudEdit + ' 确认候选'
+                    : c.cue
+                      ? '我的提示'
+                      : c.objective || (c.next ? '下一步 · ' + c.next : keys.hudEdit + ' 编辑布局')}
                 </span>
               )}
             </footer>
@@ -264,7 +292,7 @@ function Hud({ editing, kind, keys, box, content: c, picture, diagramVersion, pr
                     className="page"
                     title="前九步"
                     disabled={!lo}
-                    onClick={() => page(Math.max(0, lo - 9))}
+                    onClick={() => turnPage(Math.max(0, lo - 9))}
                   >
                     <ChevronLeft size={13} />
                   </button>
@@ -288,7 +316,7 @@ function Hud({ editing, kind, keys, box, content: c, picture, diagramVersion, pr
                     className="page"
                     title="后九步"
                     disabled={lo + 9 >= count}
-                    onClick={() => page(Math.min(count - 9, lo + 9))}
+                    onClick={() => turnPage(Math.min(count - 9, lo + 9))}
                   >
                     <ChevronRight size={13} />
                   </button>
@@ -302,6 +330,12 @@ function Hud({ editing, kind, keys, box, content: c, picture, diagramVersion, pr
                 {c.category || '星轨'}　
                 {count ? c.checks?.filter(Boolean).length + ' / ' + count + ' 已勾选' : ''}
               </span>
+              {undo}
+              {editing && (pinned || c.source === '暂停跟随') && (
+                <button title="恢复活动跟随" onClick={() => post('follow')}>
+                  跟随
+                </button>
+              )}
               {editing && c.canMark && index >= 0 ? (
                 <button
                   className="markStep"

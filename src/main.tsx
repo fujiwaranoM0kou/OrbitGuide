@@ -42,6 +42,7 @@ import {
   PanelsTopLeft,
   MessageCircleQuestion,
   Globe2,
+  ScanText,
   ScanSearch,
   Braces,
 } from 'lucide-react'
@@ -84,6 +85,7 @@ import { pathsAsItems, extra, stepCount, resultsFor, card } from './routeIndex'
 import './style.css'
 import './routes.css'
 import './orbit.css'
+const Lens = lazy(() => import('./Lens').then((m) => ({ default: m.Lens })))
 const Journey = lazy(() => import('./Journey').then((m) => ({ default: m.Journey })))
 import './system.css'
 
@@ -107,6 +109,7 @@ const navItems = {
   guide: Map,
   routes: Route,
   discovery: ScanSearch,
+  lens: ScanText,
   atlas: LibraryBig,
   lab: FlaskConical,
   fav: Bookmark,
@@ -214,11 +217,15 @@ function Settings({ owner }: { owner: string }) {
           </div>
         ))}
         <h2>活动跟随</h2>
-        <p>登录后在「我的守护者」开启自动匹配。星轨只使用 Bungie 返回的活动，无法获知副本内的实时遭遇战。</p>
+        <p>
+          登录后在「我的守护者」开启自动匹配。活动与任务目标来自
+          Bungie。目标识别只处理手选文件，不会捕获游戏画面。
+        </p>
         {(
           [
             ['autoRoute', '活动变化时切换小窗攻略'],
             ['localSearch', '搜索默认限定在当前关卡'],
+            ['localVision', '允许本机识别手选图片和录像中的文字'],
           ] as const
         ).map(([key, title]) => (
           <div key={key} className="option">
@@ -272,7 +279,7 @@ function Settings({ owner }: { owner: string }) {
       <div className="panel">
         <h2>关于星轨</h2>
         <p>
-          Orbit 4.0.0 ·
+          Orbit 5.0.0 ·
           非官方的个人学习工具。使用窗口化或无边框全屏，独占全屏可能遮挡小窗。软件不接触游戏进程。小窗会获取键盘焦点，可按锁定键保留画面并将鼠标和焦点还给游戏，再按一次解锁。
         </p>
         <p>
@@ -433,6 +440,17 @@ function Main({ boot }: { boot: Boot }) {
     if (
       document.querySelector('.path-player iframe, .path-note-edit, .zoom') ||
       document.activeElement?.matches('input,textarea,[contenteditable=true]')
+    ) {
+      track(false)
+      return
+    }
+    if (
+      location &&
+      active?.route === location.path.key &&
+      (location.conflict ||
+        (location.jump == null &&
+          lastRoute.current.startsWith(location.sessionKey + '/') &&
+          !lastRoute.current.endsWith('/route')))
     ) {
       track(false)
       return
@@ -723,6 +741,11 @@ function Main({ boot }: { boot: Boot }) {
         nav('assistant')
         return
       }
+      if (window.pywebview && !mini && e.ctrlKey && e.shiftKey && e.code === 'KeyO' && !e.repeat) {
+        e.preventDefault()
+        nav('lens')
+        return
+      }
       if (e.ctrlKey && e.code === 'KeyK') {
         e.preventDefault()
         showSearch()
@@ -885,7 +908,7 @@ function Main({ boot }: { boot: Boot }) {
               <div className="brand pywebview-drag-region">
                 <Orbit size={35} />
                 <div>
-                  星轨<small>ORBIT　4.0</small>
+                  星轨<small>ORBIT　5.0</small>
                 </div>
               </div>
               <nav>
@@ -898,6 +921,11 @@ function Main({ boot }: { boot: Boot }) {
                     >
                       <G size={19} />
                       {names[k]}
+                      {k === 'lens' && !!window.pywebview && (
+                        <small className="navKey" title="Ctrl+Shift+O">
+                          Ctrl ⇧ O
+                        </small>
+                      )}
                       {k === 'assistant' && <small className="navKey">{data.keys.assistant}</small>}
                       {k === 'fav' && data.favs.length > 0 && <small>{data.favs.length}</small>}
                       {k === 'settings' && keyError && <i className="alert" />}
@@ -1046,6 +1074,8 @@ function Main({ boot }: { boot: Boot }) {
                       <Journey />
                     ) : page === 'assistant' ? (
                       <GuideAssistant />
+                    ) : page === 'lens' ? (
+                      <Lens key={owner} owner={owner} hidden={!!active} />
                     ) : page === 'services' ? (
                       <Services />
                     ) : page === 'guardian' ? (

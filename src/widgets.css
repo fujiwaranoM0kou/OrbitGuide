@@ -246,7 +246,36 @@ footer {
   text-overflow: ellipsis;
 }
 .step footer button {
-  padding: 4px 7px;
+  padding: 4px 5px;
+}
+.step .origin {
+  font-size: 11px;
+  color: #b2e6de;
+}
+.step .origin + small {
+  margin-left: 2px;
+}
+.candidates {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px;
+  font-size: 12px;
+  color: #f4dc9b;
+}
+.candidates button:first-child,
+.candidates button:nth-child(2):has(span) {
+  grid-column: 1;
+  justify-content: flex-start;
+  opacity: 1;
+}
+.candidates button:not(:has(span)) {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+.candidates span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .stepProgress {
   flex: none;

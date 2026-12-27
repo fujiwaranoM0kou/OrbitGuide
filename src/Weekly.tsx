@@ -1,4 +1,5 @@
 import { GuideHealth } from './GuideHealth'
+import { ObjectiveReview } from './ObjectiveReview'
 import { useEffect, useState, useRef } from 'react'
 import {
   CalendarClock,
@@ -55,6 +56,7 @@ type Run = {
   errors: [string, string][]
   prefetched?: number
   initial?: boolean
+  objectives?: { changed: number; warnings: number; baseline: boolean }
 }
 type Snapshot = {
   enabled: boolean
@@ -238,6 +240,7 @@ export function Weekly() {
         )}
         {running && <progress max={run.total || 1} value={run.done} />}
       </section>
+      <ObjectiveReview finished={run.finished} running={running} />
       <GuideHealth
         onReview={(title) => {
           choose('已入库关联')
@@ -278,6 +281,12 @@ export function Weekly() {
                 ? '首次补库 · 含多轮复核，费用以 DeepSeek 账单为准'
                 : `搜索 ${(h.prefetched || 0) + h.search} 次　模型调用 ${h.models} 次`}
               　分步定位 {h.steps} 条
+              {h.objectives && (
+                <>
+                  　词条{h.objectives.baseline ? '已建立基线' : '变更 ' + h.objectives.changed + ' 步'} ·{' '}
+                  {h.objectives.warnings} 步需复核
+                </>
+              )}
             </p>
             {h.message}
             <small>{h.errors.map((v) => v.join(' · ')).join('　')}</small>

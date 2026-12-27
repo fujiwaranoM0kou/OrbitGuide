@@ -1,0 +1,22 @@
+.objectiveReview {
+  margin-top: 12px;
+  font-size: 13px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.objectiveReview summary {
+  cursor: pointer;
+  color: var(--pale);
+}
+.objectiveReview .wkHead,
+.objectiveReview details {
+  margin-top: 12px;
+}
+.objectiveReview small {
+  display: block;
+  user-select: text;
+}
+.objectiveReview .wkStep {
+  user-select: text;
+  color: var(--pale);
+}

@@ -7,9 +7,9 @@ import pythoncom
 import win32com.client
 
 if __package__:
-    from .guide_weekly import Cycle, Library, c
+    from .guide_weekly import Cycle, Library, audit, c, exclusive
 else:
-    from guide_weekly import Cycle, Library, c
+    from guide_weekly import Cycle, Library, audit, c, exclusive
 NAME = "OrbitGuide.WeeklyGuides"
 
 
@@ -135,6 +135,21 @@ class Weekly:
         action = d.get("action")
         if action == "library":
             return self.lib.public()
+        if action == "objectiveReport":
+            return dict(
+                latest=self.lib.get("objectiveReport"),
+                lastChanges=self.lib.get("objectiveLastChanges"),
+            )
+        if action == "auditObjectives":
+            with exclusive(self.lib.root) as available:
+                if not available:
+                    raise c.src.Problem("周更正在运行，请稍后复核。")
+                latest = audit(self.lib)
+                if latest.get("error"):
+                    raise c.src.Problem(latest["error"])
+                return dict(
+                    latest=latest, lastChanges=self.lib.get("objectiveLastChanges")
+                )
         if action == "schedule":
             if self.smoke or type(d.get("value")) is not bool:
                 raise c.src.Problem("无法修改计划")

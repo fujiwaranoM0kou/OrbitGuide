@@ -1,5 +1,5 @@
 # Run the native tests in a dedicated folder. Never reuse a real account, token or API key.
-param([switch]$FromSource, [switch]$Online, [switch]$CopyGuideIndex, [switch]$TestOverlays)
+param([switch]$FromSource, [switch]$Online, [switch]$CopyGuideIndex, [switch]$TestOverlays, [switch]$TestOCR)
 $ErrorActionPreference='Stop'
 Set-Location (Join-Path $PSScriptRoot '..')
 $test=Join-Path (Get-Location) ('build/test-'+[guid]::NewGuid().ToString('n').Substring(0,8))
@@ -10,6 +10,7 @@ $env:ORBIT_TEST_PATH=$smokeRoot
 @{keys=@{widgets='Ctrl+Alt+Shift+F3';hudEdit='Ctrl+Alt+Shift+F4';assistant='Ctrl+Alt+Shift+F5';toggle='Ctrl+Alt+Shift+F6';search='Ctrl+Alt+Shift+F7';prev='Ctrl+Alt+Shift+F8';next='Ctrl+Alt+Shift+F9';lock='Ctrl+Alt+Shift+F10'}} | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $smokeRoot 'user.json') -Encoding utf8
 $opts=@('--self-test')
 if($TestOverlays){$opts+='--test-overlays'}
+if($TestOCR){$opts+='--test-ocr'}
 if($Online){$opts+=@('--online','--guide-preview')}
 if($CopyGuideIndex){
 @'
@@ -40,7 +41,11 @@ assert checksum==Path("release/SHA256SUMS.txt").read_text('ascii').split()[0].lo
 assert package.stat().st_size < LIMIT
 with zipfile.ZipFile(package) as z:
     assert not z.testzip()
-    assert all("OrbitGuide/"+item in z.namelist() for item in ["docs/4.0.md","docs/agenda.png","_internal/tools/field-facts.json.gz","_internal/tools/field-sources.json.gz","_internal/src/data/field.json","docs/3.0.md","docs/2.4.md","_internal/dist/hud.html","docs/activity-follow.md","docs/2.3.md","docs/vault.md","docs/manifest-update.md","docs/workshop.md","_internal/tools/enemies.json","tools/assistant.md","_internal/dist/guardian-defs.json.gz"])
+    assert all("OrbitGuide/"+item in z.namelist() for item in ["docs/5.0.md","docs/lens.png","docs/ocr-engine.md","docs/objective-sources.md","docs/objective-review.md","docs/ocr-evaluation.md","_internal/src/data/objective-aliases.json","docs/4.0.md","docs/agenda.png","_internal/tools/field-facts.json.gz","_internal/tools/field-sources.json.gz","_internal/src/data/field.json","docs/3.0.md","docs/2.4.md","_internal/dist/hud.html","docs/activity-follow.md","docs/2.3.md","docs/vault.md","docs/manifest-update.md","docs/workshop.md","_internal/tools/enemies.json","tools/assistant.md","_internal/dist/guardian-defs.json.gz"])
+    winrt="OrbitGuide/_internal/winrt/"
+    assert any(n.startswith(winrt+"_winrt") and n.endswith(".pyd") for n in z.namelist())
+    for projection in ("foundation","foundation/collections","globalization","graphics/imaging","media/ocr","storage/streams"):
+        assert winrt+"windows/"+projection+"/_table.pywinrt" in z.namelist(),projection
     for name in z.namelist():
         assert not re.search(r"(?i)(\.sqlite3|\.env$|session\.bin$|application\.bin$|guide-services\.bin$|user\.json$|\.db$|\.key$|\.map$|^.*[\\/]backups[\\/])",name),name
         if name.endswith(".md") and not name.startswith("OrbitGuide/_internal/"):
@@ -72,8 +77,9 @@ if ($p.ExitCode -ne 0) {Get-Content (Join-Path $test 'stderr.log') -Tail 10;thro
 $log=Get-Item -LiteralPath (Join-Path $test 'build/smoke/report.json')
 if($log.LastWriteTime -lt $start){throw 'Stale report'}
 $report=Get-Content -Raw -LiteralPath $log.FullName|ConvertFrom-Json
-$report|Select-Object hudCycles,tactic,diagram,compact,miniHidden,panelRead,panels,editMode,panelSelect,panelNext,panelHidden,layout,weekly,weeklyAfter,synced,services,health,assistant,tray,backups,scoped,atlas,exception,guideRows,season,manifest,query,queryErrors,article,video|ConvertTo-Json -Depth 5 -Compress
+$report|Select-Object hudCycles,ocrLanguages,ocrRead,ocrUi,ocrClear,ocrDisabled,tactic,diagram,compact,miniHidden,panelRead,panels,editMode,panelSelect,panelNext,panelHidden,layout,weekly,weeklyAfter,synced,services,health,assistant,tray,backups,scoped,atlas,exception,guideRows,season,manifest,query,queryErrors,article,video|ConvertTo-Json -Depth 5 -Compress
 if ($Online -and (!$report.query -or !$report.manifest -or $report.guideRows -lt 1)) {throw 'Live manifest or guide preview failed'}
+if ($TestOCR -and (!$report.ocrRead -or !$report.ocrUi -or !$report.ocrClear -or !$report.ocrDisabled)) {throw 'Native local OCR sample not read'}
 if ($TestOverlays -and $report.hudCycles[0] -ne 12) {throw 'Repeated HUD test failed'}
 if (!$report.tactic) {throw "Encounter role panel failed"}
 if ($report.exception -or !$report.assistant -or !$report.health -or !$report.tray -or !$report.backups -or $report.services -ne 4) {throw 'Native checks failed'}

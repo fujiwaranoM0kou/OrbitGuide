@@ -666,6 +666,29 @@ class Desk:
                 # A bundled, non-account image exercises the local attachment transport.
                 import base64
 
+                from local_ocr import status, recognize
+
+                caps = status()
+                report["ocrLanguages"] = caps["languages"]
+                if caps["available"]:
+                    fixture = (
+                        (BASE.parent if getattr(sys, "frozen", False) else BASE)
+                        / "docs"
+                        / "agenda.png"
+                    )
+                    lang = caps["languages"][0]
+                    sample = recognize(
+                        base64.b64encode(fixture.read_bytes()).decode("ascii"), lang
+                    )
+                    report["ocrRead"] = bool(
+                        sample.get("ok")
+                        and any(
+                            w in sample["text"].replace(" ", "").upper()
+                            for w in ("星轨", "探索首页", "ORBIT", "今日计划")
+                        )
+                    )
+                else:
+                    report["ocrRead"] = False
                 example = "data:image/jpeg;base64," + base64.b64encode(
                     (BASE / "dist/art/story.jpg").read_bytes()
                 ).decode("ascii")
@@ -731,6 +754,58 @@ class Desk:
                             raise AssertionError("Unable to hide HUD")
                         costs.append(round((now() - start_tick) * 1000))
                     report["hudCycles"] = [len(costs), max(costs)]
+                if "--test-ocr" in sys.argv and caps["available"]:
+                    # A local public app screenshot only. Never capture the desktop.
+                    check = self.main.evaluate_js
+
+                    def wait_for(expression):
+                        for _ in range(110):
+                            if check(expression):
+                                return True
+                            time.sleep(0.08)
+                        return False
+
+                    check(
+                        "window.dispatchEvent(new KeyboardEvent('keydown',{ctrlKey:true,shiftKey:true,code:'KeyO',key:'O',bubbles:true}))"
+                    )
+                    assert wait_for("!!document.querySelector('.lensEmpty .primary')")
+                    check("document.querySelector('.lensEmpty .primary').click()")
+                    assert wait_for("!!document.querySelector('.lensEmpty.selectable')")
+                    encoded = base64.b64encode(fixture.read_bytes()).decode("ascii")
+                    check(
+                        """(() => {
+                            const f = document.querySelector('.lensMedia input[type=file]')
+                            const d = new DataTransfer()
+                            const bytes=Uint8Array.from(atob('"""
+                        + encoded
+                        + """'), b=>b.charCodeAt(0))
+                            d.items.add(new File([bytes], 'agenda.png', {type:'image/png'}))
+                            f.files = d.files
+                            f.dispatchEvent(new Event('change',{bubbles:true}))
+                            return true
+                        })()"""
+                    )
+                    assert wait_for(
+                        "!!document.querySelector('.lensMedia .primary:enabled')"
+                    )
+                    check("document.querySelector('.lensMedia .primary').click()")
+                    report["ocrUi"] = wait_for(
+                        "document.querySelector('#lensText')?.value?.length>3"
+                    )
+                    check(
+                        "document.querySelector('.lensMedia .lensLine .link').click()"
+                    )
+                    report["ocrClear"] = wait_for(
+                        "document.querySelector('#lensText')?.value===''&&!document.querySelector('.lensStage')"
+                    )
+                    for _ in range(60):
+                        if self.data.get("localVision") is False:
+                            break
+                        time.sleep(0.05)
+                    report["ocrDisabled"] = (
+                        self.data.get("localVision") is False
+                        and self.store.settings(self.owner).get("localVision") is False
+                    )
                 self.services.tray.start()
                 report["tray"] = self.services.tray.active
                 self.services.tray.close()
@@ -793,6 +868,26 @@ class Bridge:
             if op in ("pin", "widgets", "hudEdit"):
                 return d.command(op, detail.get("pin"))
             return "不支持的浮窗操作"
+        if action == "local-ocr" and not self._mini and isinstance(detail, dict):
+            from local_ocr import status, recognize
+
+            if detail.get("op") == "status":
+                return status()
+
+            def allowed():
+                return (
+                    detail.get("op") == "read"
+                    and detail.get("owner") == d.owner == d.account.owner
+                    and d.data.get("localVision") is True
+                )
+
+            denied = {"ok": False, "error": "本机识别未开启，或账号已切换。"}
+            with d.lock:
+                if not allowed():
+                    return denied
+            result = recognize(detail.get("image"), detail.get("language", "auto"))
+            with d.lock:
+                return result if allowed() else denied
         if action == "account":
             return d.account.snapshot(self._mini)
         if action == "assistant" and isinstance(detail, dict):
@@ -873,7 +968,10 @@ class Bridge:
             if key not in (GLOBAL | PERSONAL) - {"desktop", "hudLayout"}:
                 return "不支持的数据项"
             val = detail["value"]
-            if key in {"autoRoute", "localSearch"} and type(val) is not bool:
+            if (
+                key in {"autoRoute", "localSearch", "localVision"}
+                and type(val) is not bool
+            ):
                 return "活动设置无效"
             if key == "opacity" and (type(val) is not int or not 50 <= val <= 100):
                 return "不透明度超出范围"
